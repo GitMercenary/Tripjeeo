@@ -1,0 +1,53 @@
+// Razorpay → our server. The ONLY path that confirms a paid booking (the guest's browser is never trusted).
+// 1. Verify HMAC-SHA256 of the raw body. 2. Log the event. 3. confirm_booking_payment() — idempotent in SQL,
+// so Razorpay retries and duplicate events are harmless. 4. Notify on the single 'confirmed' transition.
+import { NextResponse } from 'next/server';
+import { parsePaymentEvent, verifyWebhookSignature } from '@/lib/razorpay';
+import { createServiceClient } from '@/lib/supabase/server';
+import { env } from '@/lib/env';
+import { notifyBookingConfirmed, notifyNeedsAttention } from '@/lib/notify';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(req: Request) {
+  const secret = env('RAZORPAY_WEBHOOK_SECRET');
+  if (!secret) return NextResponse.json({ error: 'not configured' }, { status: 503 });
+
+  const raw = await req.text(); // raw bytes as sent; never re-serialise before verifying
+  if (!verifyWebhookSignature(raw, req.headers.get('x-razorpay-signature'), secret)) {
+    return NextResponse.json({ error: 'bad signature' }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: 'bad json' }, { status: 400 });
+  }
+
+  const db = createServiceClient();
+  const eventName = (body as { event?: string }).event ?? 'unknown';
+  const eventId = req.headers.get('x-razorpay-event-id') ?? `${eventName}:${crypto.randomUUID()}`;
+  await db.from('payment_events').upsert({ event_id: eventId, event: eventName, payload: body }, { onConflict: 'event_id', ignoreDuplicates: true });
+
+  const pay = parsePaymentEvent(body);
+  if (!pay) return NextResponse.json({ ok: true, ignored: eventName });
+
+  const { data: result, error } = await db.rpc('confirm_booking_payment', {
+    p_order_id: pay.orderId,
+    p_payment_id: pay.paymentId,
+    p_amount_paise: pay.amountPaise,
+  });
+  if (error) {
+    // 5xx → Razorpay retries later; the SQL is idempotent so that is safe.
+    return NextResponse.json({ error: 'db' }, { status: 500 });
+  }
+  await db.from('payment_events').update({ result }).eq('event_id', eventId);
+
+  if (result === 'confirmed') await notifyBookingConfirmed(db, pay.orderId);
+  else if (['amount_mismatch', 'paid_no_room', 'paid_after_cancel'].includes(result as string)) {
+    await notifyNeedsAttention(db, pay.orderId, result as string);
+  }
+  return NextResponse.json({ ok: true, result });
+}
