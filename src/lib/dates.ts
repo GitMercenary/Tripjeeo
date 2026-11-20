@@ -1,0 +1,89 @@
+// Dates are plain 'YYYY-MM-DD' strings in India time. No Date objects cross the wire.
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export const MAX_NIGHTS = 30;
+export const MAX_GUESTS = 30;
+
+export function isIsoDate(s: unknown): s is string {
+  if (typeof s !== 'string' || !ISO.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** Today in India (UTC+5:30), whatever the server's time zone is. */
+export function todayIST(now: Date = new Date()): string {
+  return new Date(now.getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
+}
+
+export function addDays(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+export function nightsBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400e3);
+}
+
+/** 'Fri 12 Dec' */
+export function formatDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+}
+
+/** '12–14 Dec' or '30 Dec – 2 Jan' */
+export function formatRange(from: string, to: string): string {
+  const a = new Date(`${from}T00:00:00Z`);
+  const b = new Date(`${to}T00:00:00Z`);
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `${a.getUTCDate()}–${b.getUTCDate()} ${MON[b.getUTCMonth()]}`
+    : `${a.getUTCDate()} ${MON[a.getUTCMonth()]} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}`;
+}
+
+/** '13:00' → '1 pm', '10:30' → '10:30 am' */
+export function formatTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const suffix = h >= 12 ? 'pm' : 'am';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`;
+}
+
+export type Search = {
+  in: string | null;
+  out: string | null;
+  guests: number;
+  /** Both dates given and bookable. */
+  dated: boolean;
+  /** Dates were given but can't be used; say why. */
+  problem: string | null;
+};
+
+type Raw = { in?: string | string[]; out?: string | string[]; guests?: string | string[] };
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** Read ?in=&out=&guests= from a URL. Never throws; bad input becomes "no dates" plus a message. */
+export function parseSearch(q: Raw, today: string = todayIST()): Search {
+  const g = Number.parseInt(first(q.guests) ?? '', 10);
+  const guests = Number.isFinite(g) ? Math.min(Math.max(g, 1), MAX_GUESTS) : 2;
+  const i = first(q.in);
+  const o = first(q.out);
+  if (!i && !o) return { in: null, out: null, guests, dated: false, problem: null };
+  const none = (problem: string): Search => ({ in: isIsoDate(i) ? i : null, out: isIsoDate(o) ? o : null, guests, dated: false, problem });
+  if (!isIsoDate(i) || !isIsoDate(o)) return none('Pick both a check-in and a check-out date.');
+  if (i < today) return none('Check-in is in the past. Pick a new date.');
+  if (o <= i) return none('Check-out must be after check-in.');
+  if (nightsBetween(i, o) > MAX_NIGHTS) return none(`You can book up to ${MAX_NIGHTS} nights at a time.`);
+  return { in: i, out: o, guests, dated: true, problem: null };
+}
+
+/** '?in=…&out=…&guests=…' to carry a search from page to page ('' when there is nothing to carry). */
+export function searchQuery(s: Pick<Search, 'in' | 'out' | 'guests'>, extra: Record<string, string | number> = {}): string {
+  const p = new URLSearchParams();
+  if (s.in) p.set('in', s.in);
+  if (s.out) p.set('out', s.out);
+  p.set('guests', String(s.guests));
+  for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
+  return `?${p.toString()}`;
+}

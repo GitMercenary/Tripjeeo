@@ -1,0 +1,71 @@
+import 'server-only';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createServiceClient } from '@/lib/supabase/server';
+import { env, isSupabaseConfigured } from '@/lib/env';
+
+/**
+ * Server-side calls to the SQL functions (the rules live in SQL, see supabase/migrations).
+ *
+ *   supabase : the real thing. Service role, used on Vercel and whenever the Supabase env values are set.
+ *   local    : no keys needed. Real Postgres in-process (PGlite) running the real migrations + seed data.
+ *              Only in `next dev`, or when LOCAL_DB=1. Data lives in memory and resets on restart.
+ *   none     : not connected. Pages say so, nothing crashes.
+ */
+export type DbMode = 'supabase' | 'local' | 'none';
+
+export function dbMode(): DbMode {
+  if (isSupabaseConfigured() && env('SUPABASE_SERVICE_ROLE_KEY')) return 'supabase';
+  if (process.env.NODE_ENV === 'development' || env('LOCAL_DB') === '1') return 'local';
+  return 'none';
+}
+
+export type RpcResult<T> = { data: T; error: null } | { data: null; error: string };
+
+type LocalDb = { query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>; exec: (sql: string) => Promise<unknown> };
+const g = globalThis as unknown as { __localDb?: Promise<LocalDb> };
+
+async function bootLocalDb(): Promise<LocalDb> {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const db = new PGlite() as unknown as LocalDb;
+  const root = /* turbopackIgnore: true */ process.cwd(); // dev-only files; keep them out of the build trace
+  const read = (...p: string[]) => readFileSync(join(/* turbopackIgnore: true */ root, ...p), 'utf8');
+  await db.exec(read('tests', 'db', 'supabase-stub.sql'));
+  const migDir = join(/* turbopackIgnore: true */ root, 'supabase', 'migrations');
+  for (const f of readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(read('supabase', 'migrations', f));
+  await db.exec(read('supabase', 'seed.sql'));
+  await db.exec(read('supabase', 'seed-demo.sql'));
+  return db;
+}
+
+// One database per dev server; survives hot reloads.
+const localDb = () => (g.__localDb ??= bootLocalDb());
+
+const NAME = /^[a-z_][a-z0-9_]*$/;
+
+/** Call public.<fn>(named args). Business-rule failures come back as `error` = the SQL code (e.g. 'not_available'). */
+export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<RpcResult<T>> {
+  const mode = dbMode();
+  if (mode === 'none') return { data: null, error: 'not_connected' };
+
+  if (mode === 'supabase') {
+    const { data, error } = await createServiceClient().rpc(fn, args);
+    return error ? { data: null, error: error.message } : { data: data as T, error: null };
+  }
+
+  const names = Object.keys(args);
+  if (!NAME.test(fn) || names.some((n) => !NAME.test(n))) return { data: null, error: 'bad_rpc_name' };
+  const sql = `select to_jsonb(public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')})) as r`;
+  try {
+    const db = await localDb();
+    // Objects/arrays go to jsonb parameters as JSON text (Supabase does this itself).
+    const values = names.map((n) => {
+      const v = args[n];
+      return v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
+    });
+    const { rows } = await db.query(sql, values);
+    return { data: (rows[0]?.r ?? null) as T, error: null };
+  } catch (e) {
+    return { data: null, error: e instanceof Error ? e.message : String(e) };
+  }
+}

@@ -6,6 +6,8 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Local demo database (src/lib/db.ts): load PGlite + its WASM from node_modules, don't bundle it.
+  serverExternalPackages: ['@electric-sql/pglite'],
   turbopack: { root: process.cwd() }, // a stray lockfile in a parent folder must not change the root
   images: {
     // Hotel photos live in Supabase Storage; Next resizes them per phone width.

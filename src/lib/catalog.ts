@@ -1,19 +1,42 @@
 import 'server-only';
-import { createServiceClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured, env } from '@/lib/env';
+import { rpc } from '@/lib/db';
 
-// Guest-side reads. Service role on the server (guests never query tables), always filtered to status = 'live'.
-export type HotelCard = { id: string; slug: string; name: string; area: string | null; from_paise: number | null };
-export type RoomType = {
+// Guest-side reads. Every function is one SQL call (supabase/migrations/0004_guest_catalog.sql).
+// Only 'live' resorts, and price + availability are computed in SQL. Nothing here is hard-coded per resort.
+
+export type Photo = { url?: string; path?: string; alt?: string };
+
+export type SearchHotel = {
+  slug: string;
+  name: string;
+  area: string | null;
+  amenities: string[];
+  photo: Photo | null;
+  from_paise: number | null;
+  /** Whole stay, for the cheapest room type that fits the party. null without dates or when sold out. */
+  total_paise: number | null;
+  rooms_left: number | null;
+  sold_out: boolean;
+};
+export type SearchResult = { dated: boolean; nights: number | null; guests: number; hotels: SearchHotel[] };
+
+export type StayRoomType = {
   id: string;
   name: string;
+  description: string | null;
   max_guests: number;
+  meals: string | null;
+  photos: Photo[];
   weekday_price_paise: number;
   weekend_price_paise: number;
-  meals: string | null;
-  room_count: number;
+  /** Rooms of this type needed for the party. */
+  need: number;
+  /** Rooms free on every night of the stay. null without dates. */
+  free: number | null;
+  /** One room, whole stay. null without dates. */
+  stay_paise: number | null;
 };
-export type HotelDetail = {
+export type Stay = {
   id: string;
   slug: string;
   name: string;
@@ -23,43 +46,65 @@ export type HotelDetail = {
   check_out_time: string;
   amenities: string[];
   cancellation_policy: string | null;
-  room_types: RoomType[];
+  house_rules: string | null;
+  photos: Photo[];
+  dated: boolean;
+  nights: number | null;
+  guests: number;
+  room_types: StayRoomType[];
 };
 
-const ready = () => isSupabaseConfigured() && Boolean(env('SUPABASE_SERVICE_ROLE_KEY'));
+export type QuoteLine = {
+  room_type_id: string;
+  name: string;
+  meals: string | null;
+  max_guests: number;
+  rooms: number;
+  price_paise: number;
+  free: number;
+  nightly: { night: string; price_paise: number }[];
+};
+export type Quote = {
+  hotel: { id: string; slug: string; name: string; area: string | null; check_in_time: string; check_out_time: string; cancellation_policy: string | null };
+  check_in: string;
+  check_out: string;
+  nights: number;
+  lines: QuoteLine[];
+  total_paise: number;
+  capacity: number;
+};
 
-export async function liveHotels(): Promise<HotelCard[]> {
-  if (!ready()) return [];
-  const { data } = await createServiceClient()
-    .from('hotels')
-    .select('id, slug, name, area, room_types(weekday_price_paise, is_active)')
-    .eq('status', 'live')
-    .order('name');
-  return (data ?? []).map((h) => {
-    const prices = (h.room_types as { weekday_price_paise: number; is_active: boolean }[])
-      .filter((r) => r.is_active)
-      .map((r) => r.weekday_price_paise);
-    return { id: h.id, slug: h.slug, name: h.name, area: h.area, from_paise: prices.length ? Math.min(...prices) : null };
-  });
+export type GuestBooking = {
+  code: string;
+  status: 'pending_payment' | 'confirmed' | 'checked_in' | 'completed' | 'cancel_requested' | 'cancelled' | 'no_show';
+  check_in: string;
+  check_out: string;
+  nights: number;
+  adults: number;
+  children: number;
+  arrival_window: string | null;
+  total_paise: number;
+  paid_paise: number;
+  guest_name: string;
+  hold_expires_at: string | null;
+  hold_live: boolean;
+  hotel: { name: string; slug: string; area: string | null; check_in_time: string; check_out_time: string; cancellation_policy: string | null; maps_url: string | null };
+  items: { name: string; rooms: number; price_paise: number; meals: string | null }[];
+};
+
+export function searchStays(from: string | null, to: string | null, guests: number) {
+  return rpc<SearchResult>('guest_search', { p_from: from, p_to: to, p_guests: guests });
 }
 
-export async function liveHotel(slug: string): Promise<HotelDetail | null> {
-  if (!ready()) return null;
-  const { data } = await createServiceClient()
-    .from('hotels')
-    .select('id, slug, name, area, description, check_in_time, check_out_time, amenities, cancellation_policy, room_types(id, name, max_guests, weekday_price_paise, weekend_price_paise, meals, room_count, is_active, sort_order)')
-    .eq('slug', slug)
-    .eq('status', 'live')
-    .maybeSingle();
-  if (!data) return null;
-  const rts = (data.room_types as (RoomType & { is_active: boolean; sort_order: number })[])
-    .filter((r) => r.is_active)
-    .sort((a, b) => a.sort_order - b.sort_order);
-  return { ...(data as unknown as HotelDetail), room_types: rts };
+/** data = null with error = null means "no such live resort" (show 404). */
+export function loadStay(slug: string, from: string | null, to: string | null, guests: number) {
+  return rpc<Stay | null>('guest_stay', { p_slug: slug, p_from: from, p_to: to, p_guests: guests });
 }
 
-export async function freeRooms(roomTypeId: string, from: string, to: string): Promise<number | null> {
-  if (!ready()) return null;
-  const { data, error } = await createServiceClient().rpc('available_rooms', { p_room_type_id: roomTypeId, p_from: from, p_to: to });
-  return error ? null : (data as number);
+export function quoteStay(hotelId: string, from: string, to: string, items: { room_type_id: string; rooms: number }[]) {
+  return rpc<Quote>('guest_quote', { p_hotel_id: hotelId, p_from: from, p_to: to, p_items: items });
+}
+
+export function loadBooking(code: string, token: string) {
+  return rpc<GuestBooking | null>('guest_booking', { p_code: code, p_token: token });
 }

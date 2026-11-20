@@ -2,21 +2,22 @@
 // Swap these values; nothing else in the app hard-codes the name, colours or logo.
 // Colours are from the approved mockups (forest + sand palette).
 export const brand = {
-  name: 'Dandeli Booking', // working name only
-  shortName: 'Dandeli', // PWA home-screen label
+  name: 'Tripjeeo', // from the logo file Sadik shared (19-Nov). Confirm with Sadik before launch.
+  shortName: 'Tripjeeo', // PWA home-screen label
   tagline: 'Stay by the Kali. Book in a minute.',
   region: 'Dandeli, Karnataka',
-  logo: '/brand/logo.svg', // replace file, keep path
-  icon: '/brand/icon.svg',
+  logo: '/brand/tripjeeo-logo.webp', // full logo (home page), 480 px wide, ~26 KB
+  mark: '/brand/tripjeeo-mark.webp', // picture part only (header), ~5 KB
+  icon: '/brand/icon-192.png',
   whatsappNumber: '', // guest-facing WhatsApp (E.164, digits only), from Sadik
   colors: {
-    bg: '#f7f5f0',
+    bg: '#f8faf6',
     ink: '#1c1f1a',
     mute: '#6b6f66',
     line: '#e3e0d8',
-    primary: '#1f3b2d', // forest
-    accent: '#2f6b4f', // leaf
-    surface: '#efe9dd', // sand
+    primary: '#14532d', // logo green (dark)
+    accent: '#1f7a3a', // logo green (leaf)
+    surface: '#eef5ea', // light leaf
     ok: '#2f8a5b',
     warn: '#c98a1b',
     danger: '#c0452f',

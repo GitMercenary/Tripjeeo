@@ -1,63 +1,102 @@
-// Guest checkout: create pending booking + 10-min hold (one SQL transaction), then a Razorpay order
+// Guest checkout: create pending booking + 10-min hold (one SQL transaction), then a payment order
 // for the server-computed total. The browser opens Razorpay Checkout with the returned order id.
+// Without Razorpay keys (dev / preview draft) the order is a stub; see src/lib/payments.ts.
 import { NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/server';
+import { rpc } from '@/lib/db';
 import { createOrder } from '@/lib/razorpay';
-import { env, requireEnv } from '@/lib/env';
+import { requireEnv } from '@/lib/env';
 import { httpStatusFor } from '@/lib/db-errors';
+import { paymentsMode, stubOrderId } from '@/lib/payments';
+import { isIsoDate, nightsBetween, MAX_GUESTS, MAX_NIGHTS } from '@/lib/dates';
+import { isUuid, validateGuest } from '@/lib/validate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Body = {
-  hotelId: string;
-  checkIn: string;
-  checkOut: string;
-  items: { room_type_id: string; rooms: number }[];
-  guest: { full_name: string; phone: string; email?: string };
-  adults?: number;
-  children?: number;
-  arrivalWindow?: string;
-  notes?: string;
-  carRequest?: { seats: 5 | 7; from: string } | null;
+  hotelId?: unknown;
+  checkIn?: unknown;
+  checkOut?: unknown;
+  items?: unknown;
+  guest?: { full_name?: unknown; phone?: unknown; email?: unknown };
+  adults?: unknown;
+  children?: unknown;
+  arrivalWindow?: unknown;
+  notes?: unknown;
 };
 
+type Booking = { id: string; code: string; access_token: string; total_paise: number };
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const fail = (error: string, status = 422) => NextResponse.json({ error }, { status });
+
 export async function POST(req: Request) {
-  if (!env('RAZORPAY_KEY_SECRET')) return NextResponse.json({ error: 'not configured' }, { status: 503 });
+  const mode = paymentsMode();
+  if (mode === 'off') return fail('not configured', 503);
+
   let b: Body;
   try {
     b = (await req.json()) as Body;
   } catch {
-    return NextResponse.json({ error: 'bad json' }, { status: 400 });
+    return fail('bad json', 400);
   }
-  // TODO(build): rate-limit per IP/phone; validate phone format (+91…).
+  // TODO(phase 5): rate-limit per IP/phone.
 
-  const db = createServiceClient();
-  const { data: booking, error } = await db
-    .rpc('create_pending_booking', {
-      p_hotel_id: b.hotelId,
-      p_check_in: b.checkIn,
-      p_check_out: b.checkOut,
-      p_items: b.items,
-      p_guest: b.guest,
-      p_adults: b.adults ?? 1,
-      p_children: b.children ?? 0,
-      p_source: 'website',
-      p_arrival_window: b.arrivalWindow ?? null,
-      p_notes: b.notes ?? null,
-      p_car_request: b.carRequest ?? null,
-    })
-    .single<{ id: string; code: string; total_paise: number }>();
-  if (error || !booking) {
-    return NextResponse.json({ error: error?.message ?? 'failed' }, { status: httpStatusFor(error?.message) });
+  // Shape checks here; every business rule (live hotel, free rooms, capacity, price) is enforced in SQL.
+  if (!isUuid(b.hotelId)) return fail('hotel_not_found');
+  if (!isIsoDate(b.checkIn) || !isIsoDate(b.checkOut) || b.checkOut <= b.checkIn) return fail('invalid_dates');
+  if (nightsBetween(b.checkIn, b.checkOut) > MAX_NIGHTS) return fail('stay_too_long');
+  const items = Array.isArray(b.items) ? b.items : [];
+  if (items.length < 1 || items.length > 5) return fail('invalid_rooms');
+  const cleanItems: { room_type_id: string; rooms: number }[] = [];
+  for (const it of items as { room_type_id?: unknown; rooms?: unknown }[]) {
+    if (!isUuid(it?.room_type_id) || !Number.isInteger(it.rooms) || (it.rooms as number) < 1 || (it.rooms as number) > 20) return fail('invalid_rooms');
+    cleanItems.push({ room_type_id: it.room_type_id, rooms: it.rooms as number });
+  }
+  const adults = Number.isInteger(b.adults) ? Math.min(Math.max(b.adults as number, 1), MAX_GUESTS) : 1;
+  const children = Number.isInteger(b.children) ? Math.min(Math.max(b.children as number, 0), MAX_GUESTS) : 0;
+
+  const g = validateGuest({
+    fullName: str(b.guest?.full_name),
+    phone: str(b.guest?.phone),
+    email: str(b.guest?.email),
+    arrivalWindow: str(b.arrivalWindow),
+    notes: str(b.notes),
+  });
+  if (!g.ok) return fail('guest_details_required');
+
+  const created = await rpc<Booking>('create_pending_booking', {
+    p_hotel_id: b.hotelId,
+    p_check_in: b.checkIn,
+    p_check_out: b.checkOut,
+    p_items: cleanItems,
+    p_guest: { full_name: g.value.full_name, phone: g.value.phone, email: g.value.email ?? '' },
+    p_adults: adults,
+    p_children: children,
+    p_source: 'website',
+    p_arrival_window: g.value.arrivalWindow,
+    p_notes: g.value.notes,
+    p_car_request: null,
+  });
+  if (created.error || !created.data) {
+    const code = (created.error ?? 'failed').trim();
+    return fail(code, httpStatusFor(code));
+  }
+  const booking = created.data;
+
+  if (mode === 'stub') {
+    await rpc('attach_payment_order', { p_booking_id: booking.id, p_order_id: stubOrderId(booking.code) });
+    return NextResponse.json({ code: booking.code, token: booking.access_token, mode, holdMinutes: 10 });
   }
 
   const keys = { keyId: requireEnv('NEXT_PUBLIC_RAZORPAY_KEY_ID'), keySecret: requireEnv('RAZORPAY_KEY_SECRET') };
   const order = await createOrder(keys, booking.total_paise, booking.code, { booking_id: booking.id, code: booking.code });
-  await db.from('bookings').update({ razorpay_order_id: order.id }).eq('id', booking.id);
+  await rpc('attach_payment_order', { p_booking_id: booking.id, p_order_id: order.id });
 
   return NextResponse.json({
     code: booking.code,
+    token: booking.access_token,
+    mode,
     orderId: order.id,
     amountPaise: booking.total_paise,
     keyId: keys.keyId,
