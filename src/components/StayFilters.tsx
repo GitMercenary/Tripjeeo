@@ -6,6 +6,8 @@ import { PriceRange } from '@/components/PriceRange';
 import { TAG_FILTERS } from '@/lib/stayTags';
 
 type Props = {
+  /** Sort menu shown beside the Filters button. */
+  sort?: React.ReactNode;
   /** Search to keep while filtering (dates, guests, destination). */
   keep: Record<string, string>;
   places: string[];
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** Filter bar above the stay list. A GET form: nothing changes until "Apply filters"; then the filters go in the URL. */
-export function StayFilters({ keep, places, place, price, avail, dated, title, clearHref, tagsOffered, tags }: Props) {
+export function StayFilters({ keep, places, place, price, avail, dated, title, clearHref, tagsOffered, tags, sort }: Props) {
   const active = [place, price.on, avail].filter(Boolean).length + tags.length;
   // Always closed on load, so after "Apply filters" the bar folds away; the count on the button shows what is on.
   const [open, setOpen] = useState(false);
@@ -33,10 +35,13 @@ export function StayFilters({ keep, places, place, price, avail, dated, title, c
     <>
     <div className="stays-head">
       <h2>{title}</h2>
+      <div className="stays-tools">
+      {sort}
       <button type="button" className={`filter-btn${open ? ' on' : ''}`} aria-expanded={open} aria-controls="stay-filters" onClick={() => setOpen(!open)}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
         Filters{active > 0 && <span className="filter-count">{active}</span>}
       </button>
+      </div>
     </div>
     <div className={`filters-wrap${open ? ' open' : ''}`}>
     <form id="stay-filters" action="/#stays" method="get" className="filters" aria-label="Filter stays" inert={!open}>

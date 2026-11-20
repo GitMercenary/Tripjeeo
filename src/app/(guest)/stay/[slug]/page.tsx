@@ -1,14 +1,21 @@
 import Link from 'next/link';
+import { Dropdown } from '@/components/Dropdown';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { loadStay } from '@/lib/catalog';
+import { loadStay, searchStays } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
 import { formatRange, formatTime, parseSearch, searchQuery } from '@/lib/dates';
 import { SearchForm } from '@/components/SearchForm';
 import { NotConnected } from '@/components/NotConnected';
 import { Gallery } from '@/components/Gallery';
-import { TagList } from '@/components/TagList';
+import { Offers } from '@/components/Offers';
+import { RoomThumb } from '@/components/RoomThumb';
+import { StayCard } from '@/components/StayCard';
+import { roomFactIcon } from '@/lib/stayTags';
 import { WishButton } from '@/components/WishButton';
+import { brand } from '@/config/brand';
+import { areaInfo, mapLinkUrl } from '@/lib/areas';
+import { AreaMap } from '@/components/AreaMap';
 import { cookies } from 'next/headers';
 import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
 
@@ -29,6 +36,15 @@ export default async function StayPage({ params, searchParams }: Props) {
   const hotel = res.data;
   if (!hotel) notFound(); // draft / hidden / paused resorts are 404 for guests
 
+  const where = areaInfo(hotel.area);
+
+  // "More stays": same area first, then the rest; free ones before sold-out; four at most.
+  const more = await searchStays(s.in, s.out, s.guests);
+  const near = (more.data?.hotels ?? [])
+    .filter((h) => h.slug !== hotel.slug)
+    .sort((a, b) => Number(b.area === hotel.area) - Number(a.area === hotel.area) || Number(a.sold_out) - Number(b.sold_out))
+    .slice(0, 4);
+  const carry = s.dated ? searchQuery(s) : `?guests=${s.guests}`;
   const back = s.dated ? `/${searchQuery(s)}#stays` : '/#stays';
   const nightsLabel = hotel.nights === 1 ? '1 night' : `${hotel.nights} nights`;
 
@@ -40,11 +56,20 @@ export default async function StayPage({ params, searchParams }: Props) {
         <h1>{hotel.name}</h1>
         <WishButton slug={hotel.slug} name={hotel.name} saved={wish.includes(hotel.slug)} big />
       </div>
-      <p className="mute small">
-        {hotel.area} · Check-in {formatTime(hotel.check_in_time)} · Check-out {formatTime(hotel.check_out_time)}
+      <p className="stay-loc">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.6 7-12.2A7 7 0 0 0 5 9.8C5 15.4 12 22 12 22z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="12" cy="9.8" r="2.6" fill="currentColor" /></svg>
+        <span>{hotel.area ? `${hotel.area}, ` : ''}{brand.region}</span>
       </p>
-      {hotel.description && <p>{hotel.description}</p>}
-      <TagList tags={hotel.amenities} />
+      <p className="stay-times mute small">
+        <span>🕑 Check-in {formatTime(hotel.check_in_time)}</span>
+        <span>🕚 Check-out {formatTime(hotel.check_out_time)}</span>
+      </p>
+      {hotel.description && (
+        <>
+          <h2>About this place</h2>
+          <p className="stay-about">{hotel.description}</p>
+        </>
+      )}
 
       <h2 id="rooms">Choose your room</h2>
       {!hotel.dated && <p className="mute small">Pick dates to see what’s free and the price for your stay.</p>}
@@ -69,29 +94,34 @@ export default async function StayPage({ params, searchParams }: Props) {
         const maxRooms = Math.min(r.free ?? 0, 20);
         return (
           <div key={r.id} className="card room">
-            <div className="room-head">
-              {/* Room photo thumbnail (placeholder until photos arrive). Remove this div + .room-thumb CSS to undo. */}
-              <div className="room-thumb">
-                {r.photos?.[0]?.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.photos[0].url} alt={r.name} loading="lazy" />
-                ) : (
-                  <span>Photo soon</span>
-                )}
+            {/* Left: photo, name, facts. Right (PC) / below (phone): price and Reserve. */}
+            <div className="room-main">
+              <div className="room-head">
+                <RoomThumb photos={(r.photos ?? []).flatMap((p) => (p.url ? [p.url] : []))} name={r.name} />
+                <div>
+                  <h3>{r.name}</h3>
+                  <div className="room-facts">
+                    <span>👤 Up to {r.max_guests} {r.max_guests === 1 ? 'guest' : 'guests'}</span>
+                    {r.meals && <span>🍽 {r.meals}</span>}
+                  </div>
+                </div>
               </div>
-              <div>
-              <h3>{r.name}</h3>
-              <div className="room-facts">
-                <span>👤 Up to {r.max_guests} {r.max_guests === 1 ? 'guest' : 'guests'}</span>
-                {r.meals && <span>🍽 {r.meals}</span>}
-              </div>
-              </div>
+              {r.description && (
+                // Bed type, size, bathroom… written as "1 king bed · 240 sq ft · Attached bathroom".
+                <ul className="room-desc">
+                  {r.description.split('·').map((f) => f.trim()).filter(Boolean).map((f) => (
+                    <li key={f}><span aria-hidden="true">{roomFactIcon(f)}</span> {f}</li>
+                  ))}
+                </ul>
+              )}
             </div>
-            {r.description && <div className="small mute">{r.description}</div>}
 
+            <div className="room-side">
             {!hotel.dated || r.free === null || r.stay_paise === null ? (
-              <div className="small">
-                {formatPaise(r.weekday_price_paise)} <span className="mute">/ night, Sun–Thu ·</span> {formatPaise(r.weekend_price_paise)} <span className="mute">Fri–Sat</span>
+              <div className="room-rates">
+                <div className="rate"><span className="mute small">Sun–Thu</span><span><span className="amount">{formatPaise(r.weekday_price_paise)}</span> <span className="mute small">/ night</span></span></div>
+                <div className="rate"><span className="mute small">Fri–Sat</span><span><span className="amount">{formatPaise(r.weekend_price_paise)}</span> <span className="mute small">/ night</span></span></div>
+                <a className="btn btn-ghost btn-block" href="#rooms">Pick dates to reserve</a>
               </div>
             ) : r.free === 0 ? (
               <span className="tag tag-no">Full on these dates</span>
@@ -111,14 +141,14 @@ export default async function StayPage({ params, searchParams }: Props) {
                 </div>
                 {!fits && <div className="small mute">{s.guests} guests need {r.need} of these rooms.</div>}
                 <div className="room-actions">
-                  <label htmlFor={`rooms-${r.id}`} className="small">Rooms</label>
-                  <select id={`rooms-${r.id}`} name="rooms" defaultValue={String(Math.min(r.need, maxRooms))}>
-                    {Array.from({ length: maxRooms }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
+                  <span id={`rooms-l-${r.id}`} className="small">Rooms</span>
+                  <Dropdown id={`rooms-${r.id}`} name="rooms" ariaLabelledBy={`rooms-l-${r.id}`} defaultValue={String(Math.min(r.need, maxRooms))}
+                    options={Array.from({ length: maxRooms }, (_, i) => ({ value: String(i + 1), label: `${i + 1} ${i ? 'rooms' : 'room'}` }))} />
                   <button className="btn" type="submit">Reserve</button>
                 </div>
               </form>
             )}
+            </div>
           </div>
         );
       })}
@@ -127,11 +157,35 @@ export default async function StayPage({ params, searchParams }: Props) {
         <p className="mute small">Showing {formatRange(s.in, s.out)} · {nightsLabel} · {s.guests} {s.guests === 1 ? 'guest' : 'guests'}. Rooms are held for 10 minutes while you pay.</p>
       )}
 
+      {hotel.amenities.length > 0 && (
+        <>
+          <h2>What this place offers</h2>
+          <Offers tags={hotel.amenities} />
+        </>
+      )}
+
       <h2>Cancellation</h2>
       <p>{hotel.cancellation_policy ?? 'See our cancellation policy.'} Refunds are handled by our team within 5–7 working days.</p>
       {hotel.house_rules && (<><h2>Good to know</h2><p>{hotel.house_rules}</p></>)}
       <h2>Where it is</h2>
-      <p className="mute">{hotel.area}, Dandeli. The exact location pin is shared after booking.</p>
+      <p>
+        <strong>{hotel.area ?? 'Dandeli'}</strong>, {where.note}. The map shows the area; the exact location pin is shared after booking.
+      </p>
+      <AreaMap lat={where.lat} lng={where.lng} label={hotel.area ?? 'Dandeli'} />
+      <p className="small">
+        <a href={mapLinkUrl(where.lat, where.lng)} target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
+      </p>
+
+      {near.length > 0 && (
+        <section className="more-stays">
+          <h2>{near.every((h) => h.area === hotel.area) ? `More stays in ${hotel.area}` : 'More stays to explore'}</h2>
+          <div className="grid">
+            {near.map((h) => (
+              <StayCard key={h.slug} h={h} dated={!!more.data?.dated} nights={more.data?.nights ?? null} carry={carry} saved={wish.includes(h.slug)} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

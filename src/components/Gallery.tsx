@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { Lightbox } from '@/components/Lightbox';
 
 type Props = { photos: string[]; name: string; label: string };
 
@@ -12,6 +13,10 @@ export function Gallery({ photos, name, label }: Props) {
   const slides = photos.length > 0 ? photos : [null, null, null, null];
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
+  // PC: big photo + 4 small ones (needs 5+ photos); any photo opens the full-screen viewer.
+  const [lb, setLb] = useState<number | null>(null);
+  const grid = photos.length >= 5;
+  const pics = photos.map((url, i) => ({ url, alt: `${name}, photo ${i + 1}` }));
 
   const onScroll = () => {
     const el = track.current;
@@ -50,7 +55,25 @@ export function Gallery({ photos, name, label }: Props) {
   };
 
   return (
-    <div className="gallery" aria-roledescription="carousel" aria-label={`Photos of ${name}`}>
+    <>
+    {grid && (
+      <div className="pg-wrap">
+        <div className="photo-grid">
+          {pics.slice(0, 5).map((p, i) => (
+            <button key={i} type="button" className="pg-cell" onClick={() => setLb(i)} aria-label={`Open photo ${i + 1} of ${pics.length}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.alt} loading={i === 0 ? 'eager' : 'lazy'} />
+            </button>
+          ))}
+        </div>
+        <button type="button" className="pg-all" onClick={() => setLb(0)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+          Show all {pics.length} photos
+        </button>
+      </div>
+    )}
+    {lb !== null && <Lightbox photos={pics} index={lb} onIndex={setLb} onClose={() => setLb(null)} title={name} />}
+    <div className={`gallery${grid ? ' has-grid' : ''}`} aria-roledescription="carousel" aria-label={`Photos of ${name}`}>
       <div className="gallery-track" ref={track} onScroll={onScroll}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         onDragStart={(e) => e.preventDefault()}>
@@ -78,5 +101,6 @@ export function Gallery({ photos, name, label }: Props) {
         </>
       )}
     </div>
+    </>
   );
 }

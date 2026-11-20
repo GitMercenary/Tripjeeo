@@ -9,8 +9,9 @@ import { SearchForm } from '@/components/SearchForm';
 import { NotConnected } from '@/components/NotConnected';
 import { StayFilters } from '@/components/StayFilters';
 import { TAG_FILTERS, hasTags } from '@/lib/stayTags';
+import { SortMenu } from '@/components/SortMenu';
 
-type Props = { searchParams: Promise<{ in?: string; out?: string; guests?: string; area?: string; place?: string; pmin?: string; pmax?: string; avail?: string; tag?: string | string[] }> };
+type Props = { searchParams: Promise<{ in?: string; out?: string; guests?: string; area?: string; place?: string; pmin?: string; pmax?: string; avail?: string; sort?: string; tag?: string | string[] }> };
 
 // Rendered per request: availability changes minute to minute. One SQL call (guest_search) per page.
 export default async function Home({ searchParams }: Props) {
@@ -55,12 +56,39 @@ export default async function Home({ searchParams }: Props) {
     }
     return true;
   });
+  // Sort: recommended (as listed) or by price per night; unpriced stays go last.
+  const sort = q.sort === 'low' || q.sort === 'high' ? q.sort : 'rec';
+  if (sort !== 'rec') {
+    const dir = sort === 'low' ? 1 : -1;
+    hotels.sort((a, b) => {
+      const pa = perNight(a), pb = perNight(b);
+      if (pa === null || pb === null) return Number(pa === null) - Number(pb === null);
+      return (pa - pb) * dir;
+    });
+  }
+  // Current query as URL params (sort left out), for the sort menu and the chip / area links.
+  const base = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (k !== 'sort') for (const x of [v ?? []].flat()) base.append(k, x);
+  const linkWith = (edit: (p: URLSearchParams) => void) => {
+    const p = new URLSearchParams(base);
+    edit(p);
+    if (sort !== 'rec') p.set('sort', sort);
+    const qs = p.toString();
+    return `/${qs ? `?${qs}` : ''}#stays`;
+  };
+  // Explore by area: a tile per area, photo from its first stay, count of stays there.
+  const areaTiles = areas.map((a) => {
+    const list = (r?.hotels ?? []).filter((h) => h.area === a);
+    const on = place === a;
+    return { name: a, count: list.length, photo: list.find((h) => h.photo?.url)?.photo?.url ?? null, on, href: linkWith((p) => { p.delete('place'); if (!on) p.set('place', a); }) };
+  });
   const filtered = !!(place || priceOn || avail || tags.length);
   const keep: Record<string, string> = {};
   if (s.in) keep.in = s.in;
   if (s.out) keep.out = s.out;
   keep.guests = String(s.guests);
   if (area) keep.area = area;
+  if (q.sort === 'low' || q.sort === 'high') keep.sort = q.sort;
   const clearHref = `/${searchQuery(s, area ? { area } : {})}#stays`;
 
   const inArea = area ? hotels.filter((h) => h.area === area).length : 0;
@@ -82,7 +110,26 @@ export default async function Home({ searchParams }: Props) {
         </section>
       )}
       {s.problem && <div className="alert">{s.problem}</div>}
-      <p className="mute small">Every stay is checked by our team. Pay online, get your booking on WhatsApp.</p>
+      <ul className="trust">
+        <li><span aria-hidden="true">✓</span> Every stay verified by our team</li>
+        <li><span aria-hidden="true">🔒</span> Secure online payment</li>
+        <li><span aria-hidden="true">💬</span> Booking confirmed on WhatsApp</li>
+      </ul>
+
+      {areaTiles.length > 1 && (
+        <section className="areas" aria-labelledby="areas-h">
+          <h2 id="areas-h">Explore by area</h2>
+          <div className="area-row">
+            {areaTiles.map((t) => (
+              <Link key={t.name} href={t.href} scroll={false} className={`area-tile${t.on ? ' on' : ''}`} aria-current={t.on ? 'true' : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {t.photo ? <img src={t.photo} alt="" loading="lazy" /> : <span className="area-ph" />}
+                <span className="area-txt"><strong>{t.name}</strong><span>{t.count} {t.count === 1 ? 'stay' : 'stays'}</span></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section id="stays">
         {res.error ? (
@@ -92,6 +139,7 @@ export default async function Home({ searchParams }: Props) {
         ) : r ? (
           <>
             <StayFilters clearHref={clearHref} tagsOffered={tagsOffered} tags={tags} keep={keep} places={areas} place={place} price={{ lo, hi, min: pmin, max: pmax, on: priceOn }} avail={avail} dated={!!r.dated}
+              sort={<SortMenu base={base.toString()} sort={sort} />}
               title={r.dated && s.in && s.out
                 ? `${free} ${free === 1 ? 'stay' : 'stays'} free${area ? ` in ${area}` : ''} · ${formatRange(s.in, s.out)} · ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`
                 : area ? `Stays in ${area}` : 'All stays'} />

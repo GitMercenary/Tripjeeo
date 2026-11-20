@@ -100,9 +100,90 @@ values
   ('22222222-2222-4222-8222-000000000161', '11111111-1111-4111-8111-000000000016', 'Dorm bed',         20, 1,   60000,   75000, 0, null, 1),
   ('22222222-2222-4222-8222-000000000162', '11111111-1111-4111-8111-000000000016', 'Private room',      4, 2,  140000,  170000, 40000, null, 2);
 
--- Placeholder cover photos (Unsplash, free licence; see public/photos/CREDITS.md) until real photos arrive.
-update public.hotels
-set photos = jsonb_build_array(jsonb_build_object('url', '/photos/stays/' || slug || '.jpg', 'alt', name));
+-- Fuller demo details: how each place looks and feels, and everything it offers (made up, for the demo).
+-- The first tags stay the headline ones (shown on cards); the extra ones fill "What this place offers".
+update public.hotels h set description = d.about, amenities = h.amenities || d.extra
+from (values
+  ('riverbend-cottages', 'Red-roofed cottages sit in a mango grove right on the Kali. Mornings are misty and quiet, evenings are for the pool and a campfire by the water. Simple, clean and close to the rafting point.',
+   array['Tea & coffee', 'Veg & non-veg food', 'Hot water', 'Ceiling fan', 'Towels & toiletries', 'Garden', 'Sit-out by the river', 'Rafting nearby', 'First aid', 'Power backup']),
+  ('kali-jungle-camp', 'Canvas tents and a treehouse at the edge of the forest. You fall asleep to crickets and wake to hornbills. Rustic but comfortable, with a naturalist who leads the morning walks.',
+   array['Tea & coffee', 'Veg & non-veg food', 'Hot water', 'Mosquito net', 'Hammocks', 'Bird watching', 'Naturalist guide', 'First aid', 'Power backup']),
+  ('teak-grove-villas', 'Private pool villas in a teak plantation.', array['TV', 'Air conditioning', 'Hot water']),
+  ('hornbill-river-resort', 'A big, lively riverside resort built for families and groups. Wide lawns, a large pool and a dining hall that serves buffet meals. Plenty of room to run around, and the river is a short walk away.',
+   array['Buffet meals', 'Veg & non-veg food', 'TV', 'Air conditioning', 'Hot water', 'Towels & toiletries', 'Lawn', 'Kids play area', 'Rafting nearby', 'Laundry', '24-hour reception', 'CCTV', 'First aid', 'Power backup']),
+  ('supa-backwater-camp', 'Tents and pool-view rooms beside the still Supa backwaters. Sunsets over the water, music by the campfire and long lazy afternoons by the pool. Loved by friends and college groups.',
+   array['Tea & coffee', 'Veg & non-veg food', 'BBQ on request', 'Hot water', 'Towels & toiletries', 'Sunset point', 'Kayaking', 'Indoor games', 'First aid', 'Power backup']),
+  ('pepper-trail-homestay', 'A family home with four rooms inside a pepper and spice farm. Slow mornings, home-cooked vegetarian food and walks through the plantation with the owners.',
+   array['Home-cooked food', 'Pure veg kitchen', 'Tea & coffee', 'Hot water', 'Ceiling fan', 'Plantation walk', 'Garden', 'First aid']),
+  ('kingfisher-bend-retreat', 'Wooden cottages with sit-outs on a quiet bend of the Kali. Kingfishers dive past the deck, and the rafting point is a five-minute walk. Warm, woody and peaceful.',
+   array['Tea & coffee', 'Veg & non-veg food', 'Hot water', 'Towels & toiletries', 'Sit-out by the river', 'Hammocks', 'Bird watching', 'First aid', 'Power backup']),
+  ('bamboo-canopy-camp', 'Bamboo huts and tents under tall trees near Kulgi. Earthy and simple, with a bird walk every morning and a campfire every night. Best for nature lovers.',
+   array['Tea & coffee', 'Veg & non-veg food', 'Hot water', 'Mosquito net', 'Naturalist guide', 'Hammocks', 'First aid']),
+  ('dandeli-town-inn', 'A clean, modern inn in the middle of Dandeli town. Bright AC rooms, a small restaurant downstairs and easy parking. Handy for late arrivals and short work trips.',
+   array['TV', 'Air conditioning', 'Hot water', 'Towels & toiletries', 'Room service', '24-hour reception', 'Laundry', 'CCTV', 'Power backup']),
+  ('syntheri-rock-cottages', 'Stone cottages in a hillside garden close to Syntheri Rocks. Cool, quiet rooms, a viewpoint trail from the gate and breakfast on the veranda.',
+   array['Tea & coffee', 'Hot water', 'Ceiling fan', 'Towels & toiletries', 'Garden', 'Viewpoint trail', 'Sit-out', 'First aid']),
+  ('kali-kayak-club', 'An adventure stay on the river with kayaks, a zip-line and a river crossing included. High energy by day, music and food by night. Great for friends who like to stay busy.',
+   array['Buffet meals', 'Veg & non-veg food', 'Hot water', 'Towels & toiletries', 'Zip-line', 'River crossing', 'Life jackets & trained guides', 'Lockers', 'First aid', 'Power backup']),
+  ('areca-homestay', 'A family-run homestay in an areca and pepper farm. Malnad meals cooked on a wood fire, a friendly dog and plenty of shade. Feels like staying with relatives.',
+   array['Home-cooked food', 'Tea & coffee', 'Hot water', 'Ceiling fan', 'Plantation walk', 'Garden', 'First aid']),
+  ('backwater-bluff-resort', 'Hilltop rooms looking over the Supa reservoir. Big lawns, a sunset deck and an infinity-style pool. Calm and a little upscale.',
+   array['Buffet meals', 'Veg & non-veg food', 'TV', 'Air conditioning', 'Hot water', 'Towels & toiletries', 'Sunset point', 'Lawn', 'Room service', '24-hour reception', 'CCTV', 'First aid', 'Power backup']),
+  ('hornbill-nest-treehouses', 'Four treehouses built into old forest trees. Small, private and very quiet, with the hornbill trail starting right below. A special stay for couples.',
+   array['Tea & coffee', 'Veg & non-veg food', 'Hot water', 'Mosquito net', 'Private balcony', 'Naturalist guide', 'First aid']),
+  ('riverside-family-resort', 'A bright modern resort with large family rooms, a pool and a play area. Buffet meals, lots of space for kids and easy-going staff.',
+   array['Buffet meals', 'Veg & non-veg food', 'TV', 'Air conditioning', 'Hot water', 'Towels & toiletries', 'Lawn', 'Indoor games', 'Laundry', '24-hour reception', 'CCTV', 'Doctor on call', 'Power backup']),
+  ('green-trail-hostel', 'A colourful backpacker hostel in town with dorm beds and a few private rooms. Shared kitchen, bike hire and a common room full of travellers swapping tips.',
+   array['Hot water', 'Lockers', 'Common room', 'Laundry', 'Towels on request', 'CCTV', 'Power backup'])
+) as d(slug, about, extra)
+where h.slug = d.slug;
+
+-- Everyday comforts most stays have, plus the extras the bigger resorts and town stays add.
+update public.hotels set amenities = amenities || array[
+  'Wardrobe', 'Bottled drinking water', 'Charging points', 'Reading lights', 'Daily housekeeping',
+  'Smoke-free rooms', 'Fire extinguisher', 'Luggage storage', 'UPI & card payments'];
+update public.hotels set amenities = amenities || array[
+  'TV with DTH channels', 'Fridge', 'Electric kettle', 'Hair dryer', 'Iron on request', 'Intercom', 'Doctor on call']
+where slug in ('hornbill-river-resort', 'backwater-bluff-resort', 'riverside-family-resort', 'dandeli-town-inn', 'teak-grove-villas');
+update public.hotels set amenities = amenities || array['Electric kettle', 'Mini fridge']
+where slug in ('riverbend-cottages', 'kingfisher-bend-retreat', 'syntheri-rock-cottages', 'kali-kayak-club');
+update public.hotels set amenities = amenities || array['Shared fridge', 'Clothes line']
+where slug in ('pepper-trail-homestay', 'areca-homestay', 'green-trail-hostel');
+update public.hotels set amenities = amenities || array['Torch / lantern', 'Solar lighting']
+where slug in ('kali-jungle-camp', 'bamboo-canopy-camp', 'hornbill-nest-treehouses', 'supa-backwater-camp');
+
+-- Room details (made up for the demo): bed, size, bathroom, written "a · b · c" so the page shows them with icons.
+update public.room_types set description = case
+  when name ilike '%tent%' then '1 double bed · 140 sq ft · Attached washroom'
+  when name ilike '%dorm%' then 'Bunk beds · Shared washrooms · Lockers'
+  when name ilike '%treehouse%' then '1 queen bed · 160 sq ft · Private balcony · Attached bathroom'
+  when name ilike '%family%' then '2 double beds · 320 sq ft · Attached bathroom'
+  when name ilike '%cottage%' or name ilike '%hut%' then '1 queen bed · 260 sq ft · Attached bathroom · Sit-out'
+  when name ilike '%suite%' or name ilike '%villa%' or name ilike '%premium%' or name ilike '%pool-view%' then '1 king bed · 380 sq ft · Attached bathroom · Balcony'
+  when name ilike '%ac room%' or name ilike '%private room%' then '1 double bed · 180 sq ft · AC · Attached bathroom'
+  else '1 king bed · 240 sq ft · Attached bathroom' end
+where description is null;
+
+-- Placeholder photos (Unsplash, free licence; see public/photos/CREDITS.md) until real photos arrive.
+-- Rooms: one photo per kind of room, picked from the room name.
+update public.room_types
+set photos = jsonb_build_array(jsonb_build_object('alt', name, 'url', '/photos/rooms/' || case
+  when name ilike '%tent%' then 'tent'
+  when name ilike '%dorm%' then 'dorm'
+  when name ilike '%treehouse%' then 'treehouse'
+  when name ilike '%cottage%' or name ilike '%hut%' then 'cottage'
+  when name ilike '%suite%' or name ilike '%villa%' or name ilike '%premium%' or name ilike '%pool-view%' then 'suite'
+  when name ilike '%ac room%' or name ilike '%private room%' then 'town-room'
+  else 'room' end || '.jpg'));
+
+-- Resorts: cover photo, then each of its room photos, then campfire / food / evening shots, so the gallery swipes.
+update public.hotels h
+set photos = jsonb_build_array(jsonb_build_object('url', '/photos/stays/' || h.slug || '.jpg', 'alt', h.name))
+  || coalesce((select jsonb_agg(p) from (select distinct r.photos -> 0 as p from public.room_types r where r.hotel_id = h.id) x), '[]'::jsonb)
+  || jsonb_build_array(
+       jsonb_build_object('url', '/photos/extra/campfire.jpg', 'alt', 'Campfire evening'),
+       jsonb_build_object('url', '/photos/extra/food.jpg', 'alt', 'Home-style meals'),
+       jsonb_build_object('url', '/photos/extra/evening.jpg', 'alt', 'Evening by the lawn'));
 
 -- A wedding has taken the whole of Hornbill for three nights: shows "Sold out on these dates" in search.
 insert into public.blocks (client_op_id, hotel_id, room_type_id, kind, from_date, to_date, rooms, note)

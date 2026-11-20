@@ -1,20 +1,19 @@
-'use client';
+import { amenityIcon, groupOffers } from '@/lib/stayTags';
 
-import { useState } from 'react';
-
-/** Shows the first few tags and a "+N more" pill that opens the rest. */
-export function TagList({ tags, show = 4 }: { tags: string[]; show?: number }) {
-  const [open, setOpen] = useState(false);
-  const visible = open ? tags : tags.slice(0, show);
-  const hidden = tags.length - show;
+/** "What this place offers": every amenity, grouped (Food & drink, In your room, …), each with an icon. */
+export function TagList({ tags }: { tags: string[] }) {
   return (
-    <div>
-      {visible.map((t) => <span key={t} className="pill">{t}</span>)}
-      {hidden > 0 && (
-        <button type="button" className="pill pill-more" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? 'Show less' : `+${hidden} more`}
-        </button>
-      )}
+    <div className="offers">
+      {groupOffers(tags).map((g) => (
+        <section key={g.title} className="offer-group">
+          <h3>{g.title}</h3>
+          <ul>
+            {g.items.map((t) => (
+              <li key={t}><span className="am-icon" aria-hidden="true">{amenityIcon(t)}</span>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
