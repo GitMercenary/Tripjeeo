@@ -1,12 +1,30 @@
 import { todayIST, addDays, MAX_GUESTS } from '@/lib/dates';
+import { Dropdown } from '@/components/Dropdown';
 
-type Props = { action: string; in: string | null; out: string | null; guests: number; compact?: boolean };
+type Props = {
+  action: string;
+  in: string | null;
+  out: string | null;
+  guests: number;
+  compact?: boolean;
+  /** Destinations to offer (home page only). Without it the form has no Destination field. */
+  areas?: string[];
+  area?: string | null;
+};
 
 // Plain HTML form (GET): works with no JavaScript, keeps the search in the URL so it can be shared.
-export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact }: Props) {
+export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact, areas, area }: Props) {
   const today = todayIST();
+  const dest = areas && areas.length > 0;
   return (
-    <form action={action} method="get" className={compact ? 'search' : 'card search'} role="search">
+    <form action={action} method="get" className={`${compact ? '' : 'card '}search${dest ? ' has-dest' : ''}`} role="search">
+      {dest && (
+        <div className="f-dest">
+          <label id="area-l" htmlFor="area">Destination</label>
+          <Dropdown id="area" name="area" ariaLabelledBy="area-l" defaultValue={area ?? ''}
+            options={[{ value: '', label: 'Anywhere in Dandeli' }, ...areas.map((a) => ({ value: a, label: a }))]} />
+        </div>
+      )}
       <div>
         <label htmlFor="in">Check in</label>
         <input id="in" type="date" name="in" min={today} max={addDays(today, 365)} defaultValue={checkIn ?? ''} required />
@@ -16,12 +34,9 @@ export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact
         <input id="out" type="date" name="out" min={addDays(today, 1)} max={addDays(today, 366)} defaultValue={checkOut ?? ''} required />
       </div>
       <div className="f-guests">
-        <label htmlFor="guests">Guests</label>
-        <select id="guests" name="guests" defaultValue={String(guests)}>
-          {Array.from({ length: MAX_GUESTS }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>{n} {n === 1 ? 'guest' : 'guests'}</option>
-          ))}
-        </select>
+        <label id="guests-l" htmlFor="guests">Guests</label>
+        <Dropdown id="guests" name="guests" ariaLabelledBy="guests-l" defaultValue={String(guests)}
+          options={Array.from({ length: MAX_GUESTS }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'guest' : 'guests'}` }))} />
       </div>
       <button className="btn" type="submit">Search</button>
     </form>

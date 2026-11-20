@@ -8,6 +8,9 @@ import { SearchForm } from '@/components/SearchForm';
 import { NotConnected } from '@/components/NotConnected';
 import { Gallery } from '@/components/Gallery';
 import { TagList } from '@/components/TagList';
+import { WishButton } from '@/components/WishButton';
+import { cookies } from 'next/headers';
+import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string }> };
 
@@ -20,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StayPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const s = parseSearch(await searchParams);
+  const wish = parseWishlist((await cookies()).get(WISH_COOKIE)?.value);
   const res = await loadStay(slug, s.in, s.out, s.guests);
   if (res.error) return <NotConnected error={res.error} />;
   const hotel = res.data;
@@ -32,7 +36,10 @@ export default async function StayPage({ params, searchParams }: Props) {
     <>
       <p className="small"><Link href={back}>← Back to stays</Link></p>
       <Gallery photos={(hotel.photos ?? []).flatMap((p) => (p.url ? [p.url] : []))} name={hotel.name} label={hotel.area ?? 'Dandeli'} />
-      <h1>{hotel.name}</h1>
+      <div className="stay-title">
+        <h1>{hotel.name}</h1>
+        <WishButton slug={hotel.slug} name={hotel.name} saved={wish.includes(hotel.slug)} big />
+      </div>
       <p className="mute small">
         {hotel.area} · Check-in {formatTime(hotel.check_in_time)} · Check-out {formatTime(hotel.check_out_time)}
       </p>

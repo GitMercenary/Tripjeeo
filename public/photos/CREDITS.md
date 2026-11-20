@@ -1,0 +1,4 @@
+Stock photos (placeholders until real Dandeli photos arrive). Unsplash License: free to use, no attribution required.
+
+- stays/*.jpg: one Unsplash photo per demo resort (cottages, tents, treehouses, pool resorts). IDs: 7T4L5fD-d5I, 7DVAt5NtFz8, UjUmHt1MIhM, hKREK9tFA0M, EnCaUE4QNOw, -Zt97RnOWJ8, 7IRN_DKE8Sw, qb08W9NLpUo, T6WRDVQBn8M, o6c7EfIz8xo, kL-s6u1JlQs, kzT3IH_8OEw, oVnKC7wiQjA, hlUMmB43VrA, Tw1dYTSPSpI, 28EzP6ztlLE (https://unsplash.com/photos/<id>)
+- hero.jpg, hero-sm.jpg: "A house in the middle of a jungle" (resort cottage), Coorg, Karnataka, by Aakash Goel. https://unsplash.com/photos/-Zt97RnOWJ8

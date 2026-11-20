@@ -42,15 +42,110 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .search .f-guests{grid-column:1/-1}
 .search button{grid-column:1/-1}
 .search label{margin:0 0 4px}
-/* PC: full-width green band, edge to edge, with logo + heading + search all above the fold. */
+.search .f-dest{grid-column:1/-1}
+/* Styled dropdown (Destination, Guests). Opens with a short fade + slide; respects reduced motion. */
+.dd{position:relative}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.dd-btn:hover{border-color:var(--accent)}
+.dd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-chev{flex:none;color:var(--mute);transition:transform .2s ease}
+.dd.open .dd-chev{transform:rotate(180deg);color:var(--primary)}
+.dd-list{position:absolute;z-index:30;left:0;top:calc(100% + 8px);min-width:100%;width:max-content;max-width:min(320px,90vw);max-height:280px;overflow-y:auto;margin:0;padding:6px;list-style:none;
+  background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(20 50 30 / .18);
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top left;
+  transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+.dd.open .dd-list{opacity:1;visibility:visible;transform:none;transition:opacity .16s ease,transform .16s ease,visibility 0s}
+.dd-list li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--ink);font-weight:500;transition:background .1s}
+.dd-list li.hl{background:var(--surface)}
+.dd-list li[aria-selected=true]{color:var(--primary);font-weight:700}
+.dd-tick{color:var(--accent);font-size:14px}
+@media (prefers-reduced-motion:reduce){.dd-list,.dd.open .dd-list,.dd-chev{transition:none}}
+@media (min-width:720px){.search{grid-template-columns:1fr 1fr 1fr auto}.search .f-guests,.search button,.search .f-dest{grid-column:auto}
+  .search.has-dest{grid-template-columns:1.3fr 1fr 1fr 1fr auto}}
+/* Filter bar above the stay list. */
+.filters{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin:12px 0 16px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+.filters>div:nth-of-type(1),.filters>div:nth-of-type(3){grid-column:1/-1}
+.filters>.filters-apply{grid-column:1/-1;display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.filters-apply{gap:10px}
+/* Amenity chips: checkboxes drawn as pills; ticked = green. */
+.filters-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.filters-tags legend{padding:0;margin-bottom:6px;float:left;width:100%}
+.chip{margin:0;font-weight:500;font-size:14px;cursor:pointer}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip>span{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);transition:background .15s,border-color .15s,color .15s;user-select:none}
+.chip:hover>span{border-color:var(--accent)}
+.chip input:checked+span{background:var(--surface);border-color:var(--accent);color:var(--primary);font-weight:700}
+.chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.filters-apply .btn{padding:10px 24px;white-space:nowrap}
+@media (max-width:719px){.filters-apply .btn{flex:1}}
+.filters-l{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);margin:0 0 4px 2px}
+.filters .dd-btn{padding:9px 12px;font-size:15px}
+.filters-note{padding:9px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--mute)}
+.filters-count{margin:-6px 0 12px}
+/* "All stays" on the left, Filters button on the right; the bar slides open below. */
+.stays-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:1.4em 0 .4em}
+.stays-head h2{margin:0}
+.filter-btn{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--primary);font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.filter-btn:hover{border-color:var(--accent);box-shadow:0 2px 8px rgb(20 83 45 / .1)}
+.filter-btn.on{background:var(--surface);border-color:var(--accent)}
+.filter-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--primary);color:#fff;font-size:12px}
+.filters-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.filters-wrap>.filters{min-height:0;overflow:hidden;margin:0;padding-block:0;border-color:transparent;opacity:0;transition:opacity .18s ease,padding .22s ease,margin .22s ease,border-color .22s}
+.filters-wrap.open{grid-template-rows:1fr}
+.filters-wrap.open>.filters{overflow:visible;margin:12px 0 16px;padding-block:12px;border-color:var(--line);opacity:1}
+@media (prefers-reduced-motion:reduce){.filters-wrap,.filters-wrap>.filters{transition:none}}
+.filters>div:nth-of-type(2){grid-column:1/-1}
+@media (min-width:720px){.filters{grid-template-columns:minmax(0,240px) minmax(0,340px) minmax(0,240px) 1fr;gap:16px 28px}
+.filters>div:nth-of-type(1),.filters>div:nth-of-type(3),.filters>div:nth-of-type(2){grid-column:auto}}
+/* Two-handle price slider: two range inputs stacked on one track; only the round handles take clicks. */
+.pr{padding:4px 10px 0}
+.pr-track{position:relative;height:28px}
+.pr-track::before{content:"";position:absolute;left:0;right:0;top:11px;height:6px;border-radius:3px;background:var(--line)}
+.pr-fill{position:absolute;top:11px;height:6px;border-radius:3px;background:var(--accent)}
+.pr-in{position:absolute;inset:0;width:100%;height:28px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;outline:0}
+.pr-in::-webkit-slider-runnable-track{background:none;border:0}
+.pr-in::-moz-range-track{background:none;border:0}
+.pr-in::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgb(0 0 0 / .2);cursor:grab;transition:transform .12s,box-shadow .12s}
+.pr-in::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgb(0 0 0 / .2);cursor:grab}
+.pr-in:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.12);box-shadow:0 0 0 6px rgb(31 122 58 / .15)}
+.pr-in:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgb(31 122 58 / .3)}
+.pr-ticks{display:flex;justify-content:space-between;padding:0 9px;margin-top:2px}
+.pr-ticks span{width:3px;height:3px;border-radius:50%;background:#bbb}
+.pr-vals{display:flex;align-items:center;gap:10px;margin:10px -10px 0}
+.pr-box{flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:15px;text-align:center}
+/* Home page (it has #stays): wider page so 4 resorts fit in a row on big screens. Other pages keep 960 px. */
+.wrap:has(#stays){max-width:1280px}
+@media (min-width:1100px){.grid:not(.results){grid-template-columns:repeat(4,1fr)}}
+/* First page hero: river photo edge to edge, dark fade for readable white text, search floats on top.
+   Photo: Unsplash (free licence), swap /photos/hero*.jpg for a real Dandeli shot later. */
+.hero-band{position:relative;margin:-16px -16px 8px;padding:56px 16px 24px;color:#fff;
+  background:linear-gradient(180deg,rgb(10 40 20 / .55) 0%,rgb(10 40 20 / .35) 45%,rgb(10 40 20 / .7) 100%),url(/photos/hero-sm.jpg) center/cover,#1f4d2e}
+.hero-band .hero{padding:0 0 16px}
+.hero-band h1{color:#fff;text-shadow:0 2px 12px rgb(0 0 0 / .4)}
+.hero-band .hero p{color:rgb(255 255 255 / .9);text-shadow:0 1px 8px rgb(0 0 0 / .4)}
+.hero-band .card{margin:0;border:0;color:var(--ink);box-shadow:0 10px 30px rgb(0 0 0 / .25)}
 @media (min-width:900px){
-  .hero-band{margin:-16px calc(50% - 50vw) 8px;padding:28px max(16px,calc(50vw - 464px)) 32px;background:linear-gradient(180deg,#fff 0%,var(--surface) 55%,#d6e9cf 100%);border-bottom:1px solid var(--line)}
-  .hero-band .hero{padding:0 0 12px}
-  .hero-band .hero img{width:400px;max-width:60%;border-radius:16px;mix-blend-mode:multiply}
-  .hero-band h1{font-size:2rem}
-  .hero-band .card{margin-bottom:0;box-shadow:0 6px 24px rgb(20 83 45 / .1)}
+  .hero-band{margin:-16px calc(50% - 50vw) 8px;padding:120px max(16px,calc(50vw - 464px)) 110px;
+    background:linear-gradient(180deg,rgb(10 40 20 / .4) 0%,rgb(10 40 20 / .15) 45%,rgb(10 40 20 / .35) 100%),url(/photos/hero.jpg) center 75%/cover,#1f4d2e}
+  .hero-band .hero{padding:0 0 28px}
+  .hero-band h1{font-size:2.4rem}
+  /* One search bar: Check in | Check out | Guests | Search, like the big booking sites. */
+  .hero-band .search{grid-template-columns:1fr 1fr 1fr auto;gap:0;padding:8px 8px 8px 0;border-radius:999px;max-width:880px;margin:0 auto}
+  .hero-band .search.has-dest{grid-template-columns:1.3fr 1fr 1fr 1fr auto;max-width:1040px}
+  .hero-band .search>div{position:relative;padding:8px 22px;border-radius:999px;transition:background .15s}
+  .hero-band .search>div+div::before{content:"";position:absolute;left:0;top:22%;height:56%;width:1px;background:var(--line)}
+  .hero-band .search>div:first-child{padding-left:28px}
+  .hero-band .search>div:hover{background:#f3f6f1}
+  .hero-band .search>div:hover::before,.hero-band .search>div:hover+div::before,
+  .hero-band .search>div:focus-within::before,.hero-band .search>div:focus-within+div::before{opacity:0}
+  .hero-band .search>div:focus-within{background:var(--surface)}
+  .hero-band .search label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);margin:0}
+  .hero-band .search input,.hero-band .search .dd-btn{border:0;padding:2px 0;font-weight:600;background:transparent;box-shadow:none;outline:0}
+  .hero-band .search .dd-list{margin-left:-22px}
+  .hero-band .search>button{padding:16px 32px;align-self:center;margin-left:6px;transition:background .15s,transform .15s}
+  .hero-band .search>button:hover{background:var(--accent);transform:translateY(-1px)}
 }
-@media (min-width:720px){.search{grid-template-columns:1fr 1fr 1fr auto}.search .f-guests,.search button{grid-column:auto}}
 
 /* Result + stay cards */
 .stay{display:block;color:inherit;text-decoration:none}
@@ -59,6 +154,8 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .amount{font-weight:800;font-size:1.15rem}
 .thumb{aspect-ratio:5/2;border-radius:10px;margin:-4px 0 10px;background:linear-gradient(135deg,var(--surface),#d6e9cf);display:flex;align-items:flex-end;padding:8px;color:var(--primary);font-size:13px;font-weight:600;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.thumb:has(img){padding:0}
+.stay .thumb{aspect-ratio:4/3}
 .soldout{opacity:.6}
 /* Resort page photo: taller on phones (same width), wide strip on PC. */
 @media (max-width:719px){.stay-hero{aspect-ratio:16/9}}
@@ -90,6 +187,29 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .pill-more{border:1px dashed var(--accent);color:var(--primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 
 .stay .tags{margin-top:6px}
+
+/* Wishlist heart: round white button on the photo's top-right corner. */
+.stay-wrap{position:relative;display:flex;transition:opacity .25s,transform .25s}
+.stay-wrap>.stay{flex:1;min-width:0}
+.stay-wrap.gone{opacity:0;transform:scale(.96);pointer-events:none}
+.wish{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgb(255 255 255 / .92);color:#3a3f37;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0 / .18);transition:transform .15s,color .15s}
+.wish:hover{transform:scale(1.08)}
+.wish.on{color:#e0384b}
+.wish.pop svg{animation:wishpop .35s ease}
+@keyframes wishpop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.stay-wrap>.wish{position:absolute;top:34px;right:28px;z-index:2;background:transparent;box-shadow:none;color:#fff;filter:drop-shadow(0 1px 3px rgb(0 0 0 / .6))}
+.stay-wrap>.wish svg{width:26px;height:26px}
+.stay-wrap>.wish.on{color:#e0384b}
+.stay-wrap>.wish.on svg path{stroke:#fff}
+@media (min-width:720px){.results .stay-wrap>.wish{top:24px;right:auto;left:148px}}
+.wish-big{width:auto;height:auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);box-shadow:none;background:#fff;font:inherit;font-weight:700;font-size:15px}
+.stay-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stay-title h1{min-width:0}
+.wish-nav{display:inline-flex;align-items:center;gap:6px}
+.wish-nav svg{color:#e0384b}
+.wish-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e0384b;color:#fff;font-size:11px}
+.wish-empty{text-align:center;padding:32px 16px}
+@media (prefers-reduced-motion:reduce){.wish.pop svg{animation:none}.stay-wrap{transition:none}}
 .stay .nights{display:none}
 
 /* After a search, on wide screens: one resort per row. Photo left · name, place, tags · price right.

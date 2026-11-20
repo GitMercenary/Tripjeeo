@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { brand } from '@/config/brand';
 import { dbMode } from '@/lib/db';
+import { cookies } from 'next/headers';
+import { WishNav } from '@/components/WishNav';
+import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
 
 // Guest pages: server-rendered, no client JS unless a page needs it (only checkout does). Budget: first screen < 3 s on slow 3G.
-export default function GuestLayout({ children }: { children: React.ReactNode }) {
+export default async function GuestLayout({ children }: { children: React.ReactNode }) {
   const local = dbMode() === 'local';
+  const wishCount = parseWishlist((await cookies()).get(WISH_COOKIE)?.value).length;
   return (
     <>
       {local && (
@@ -20,6 +24,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
         </Link>
         <nav className="nav">
           <Link href="/#stays">Stays</Link>
+          <WishNav count={wishCount} />
         </nav>
       </header>
       <main className="wrap">{children}</main>
