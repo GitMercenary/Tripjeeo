@@ -45,7 +45,7 @@ function loadRazorpay(): Promise<RazorpayCtor> {
 
 export function CheckoutForm(p: Props) {
   const router = useRouter();
-  const [f, setF] = useState<GuestInput>({ fullName: '', phone: '', email: '', arrivalWindow: ARRIVAL_WINDOWS[0], notes: '' });
+  const [f, setF] = useState<GuestInput>({ fullName: '', phone: '', email: '', arrivalWindow: '', notes: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof GuestInput, string>>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,8 +60,9 @@ export function CheckoutForm(p: Props) {
     e.preventDefault();
     setProblem(null);
     const v = validateGuest(f);
-    if (!v.ok) {
-      setErrors(v.errors);
+    const noTime = f.arrivalWindow ? {} : { arrivalWindow: 'Choose when you will arrive.' };
+    if (!v.ok || !f.arrivalWindow) {
+      setErrors({ ...(v.ok ? {} : v.errors), ...noTime });
       return;
     }
     setErrors({});
@@ -132,9 +133,11 @@ export function CheckoutForm(p: Props) {
       {errors.email && <div className="err">{errors.email}</div>}
 
       <label htmlFor="arrival">When will you arrive?</label>
-      <select id="arrival" value={f.arrivalWindow} onChange={set('arrivalWindow')}>
+      <select id="arrival" value={f.arrivalWindow} onChange={set('arrivalWindow')} aria-invalid={!!errors.arrivalWindow}>
+        <option value="" disabled>Choose a time</option>
         {ARRIVAL_WINDOWS.map((w) => <option key={w} value={w}>{w}</option>)}
       </select>
+      {errors.arrivalWindow && <div className="err">{errors.arrivalWindow}</div>}
 
       <label htmlFor="notes">Anything the resort should know? <span className="mute">(optional)</span></label>
       <textarea id="notes" rows={2} maxLength={500} value={f.notes} onChange={set('notes')} />

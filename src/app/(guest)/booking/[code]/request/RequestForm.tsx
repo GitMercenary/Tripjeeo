@@ -47,7 +47,7 @@ export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
   }
 
   return (
-    <form className="card" onSubmit={submit} noValidate>
+    <form className="card" style={{ maxWidth: 620 }} onSubmit={submit} noValidate>
       {kind === 'car' ? (
         <>
           <label htmlFor="seats">Car size</label>
