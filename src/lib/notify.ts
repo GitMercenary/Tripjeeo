@@ -5,6 +5,7 @@ import { emailReceipt } from '@/lib/messages';
 import { formatPaise } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import { env } from '@/lib/env';
+import { stubAllowed } from '@/lib/payments';
 
 type NotifyData = {
   code: string; token: string; check_in: string; check_out: string; total_paise: number; paid_paise: number;
@@ -39,7 +40,7 @@ export async function notifyBookingConfirmed(orderId: string) {
     sends.push(sendWhatsApp({ name: 'booking_new_reception', to: phone, params: { hotel, rooms, dates, code: b.code } }, b.code));
   }
   // Owner number is a setting. In demo mode a placeholder is used so Sadik's message shows up in the inbox too.
-  const demo = process.env.NODE_ENV === 'development' || env('PAYMENTS_STUB') === '1';
+  const demo = stubAllowed();
   const owner = env('WHATSAPP_OWNER_NUMBER') ?? (demo ? '+91 90000 00000' : undefined);
   if (owner) {
     sends.push(sendWhatsApp({ name: 'booking_new_owner', to: owner, params: { hotel, amount: formatPaise(b.paid_paise || b.total_paise), code: b.code } }, b.code));
@@ -54,7 +55,7 @@ export async function notifyBookingConfirmed(orderId: string) {
 export async function notifyRequest(code: string, req:
   | { kind: 'car'; seats: number; from: string; when: string }
   | { kind: 'bike'; bikes: number; days: number; pickup: string }) {
-  const demo = process.env.NODE_ENV === 'development' || env('PAYMENTS_STUB') === '1';
+  const demo = stubAllowed();
   const owner = env('WHATSAPP_OWNER_NUMBER') ?? (demo ? '+91 90000 00000' : undefined);
   if (!owner) return;
   const msg = req.kind === 'car'

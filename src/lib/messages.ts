@@ -8,6 +8,7 @@ const ATTENTION: Record<string, string> = {
   amount_mismatch: 'the amount paid does not match the booking',
   paid_no_room: 'the guest paid but the rooms were no longer free',
   paid_after_cancel: 'the guest paid after the booking was cancelled',
+  duplicate_payment: 'the guest paid twice for the same booking, refund the extra payment',
 };
 
 // "2026-12-10T09:00" (from the date-time field) → "Thu 10 Dec, 9:00 am". Anything else is shown as typed.

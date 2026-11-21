@@ -59,6 +59,12 @@ export function checkoutErrorMessage(code: string | undefined): string {
     case 'invalid_room_type':
     case 'invalid_rooms':
       return 'This stay is not open for booking right now. Go back and choose another.';
+    case 'too_many_rooms':
+      return 'You can book up to 10 rooms online at once. For a bigger group, message us on WhatsApp.';
+    case 'too_many_attempts':
+      return 'Too many tries from this device. Please wait a few minutes and try again.';
+    case 'too_many_pending':
+      return 'You already have unpaid bookings waiting. Finish or let them run out (10 minutes), then try again.';
     case 'guest_details_required':
       return 'Enter your name and mobile number.';
     case 'not_connected':
@@ -66,5 +72,20 @@ export function checkoutErrorMessage(code: string | undefined): string {
       return 'Booking is not switched on yet. Please try again later.';
     default:
       return 'Something went wrong on our side. Nothing was charged. Please try again.';
+  }
+}
+
+// Only real Google Maps links may become a "Get directions" button. Anything else (javascript:, other sites) is dropped.
+const MAPS_HOSTS = /^(www\.)?(google\.[a-z.]+|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl)$/i;
+export function safeMapsUrl(v: string | null | undefined): string | null {
+  if (!v) return null;
+  try {
+    const u = new URL(v.trim());
+    if (u.protocol !== 'https:' || !MAPS_HOSTS.test(u.hostname)) return null;
+    if (/^goo\.gl$/i.test(u.hostname) && !u.pathname.startsWith('/maps')) return null;
+    if (/^(www\.)?google\./i.test(u.hostname) && !u.pathname.startsWith('/maps')) return null;
+    return u.toString();
+  } catch {
+    return null;
   }
 }

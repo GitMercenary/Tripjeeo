@@ -27,6 +27,26 @@ type Body = {
 
 type Booking = { id: string; code: string; access_token: string; total_paise: number };
 
+const MAX_ROOMS_PER_BOOKING = 10;
+const MAX_PENDING_PER_PHONE = 2;
+const IP_LIMIT = 8; // checkouts per IP per 10 minutes
+const IP_WINDOW_MS = 10 * 60 * 1000;
+// Per server instance. Together with the per-phone limit in the database this stops one script holding every room.
+const ipHits = new Map<string, number[]>();
+
+function clientIp(req: Request): string {
+  return (req.headers.get('x-forwarded-for')?.split(',')[0] ?? req.headers.get('x-real-ip') ?? 'local').trim();
+}
+
+function ipAllowed(ip: string, now = Date.now()): boolean {
+  const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < IP_WINDOW_MS);
+  if (recent.length >= IP_LIMIT) { ipHits.set(ip, recent); return false; }
+  recent.push(now);
+  ipHits.set(ip, recent);
+  if (ipHits.size > 5000) for (const [k, v] of ipHits) if (!v.some((t) => now - t < IP_WINDOW_MS)) ipHits.delete(k);
+  return true;
+}
+
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const fail = (error: string, status = 422) => NextResponse.json({ error }, { status });
 
@@ -40,7 +60,7 @@ export async function POST(req: Request) {
   } catch {
     return fail('bad json', 400);
   }
-  // TODO(phase 5): rate-limit per IP/phone.
+  // Rate limits: see ipAllowed() and live_pending_for_phone below.
 
   // Shape checks here; every business rule (live hotel, free rooms, capacity, price) is enforced in SQL.
   if (!isUuid(b.hotelId)) return fail('hotel_not_found');
@@ -64,6 +84,13 @@ export async function POST(req: Request) {
     notes: str(b.notes),
   });
   if (!g.ok) return fail('guest_details_required');
+
+  // Anti-abuse: unpaid checkouts hold rooms for 10 minutes, so cap how much one visitor / one phone can hold.
+  if (cleanItems.reduce((n, it) => n + it.rooms, 0) > MAX_ROOMS_PER_BOOKING) return fail('too_many_rooms');
+  if (!ipAllowed(clientIp(req))) return fail('too_many_attempts', 429);
+  const pendingForPhone = await rpc<number>('live_pending_for_phone', { p_phone: g.value.phone });
+  if (pendingForPhone.error) return fail('failed', 500);
+  if ((pendingForPhone.data ?? 0) >= MAX_PENDING_PER_PHONE) return fail('too_many_pending', 429);
 
   const created = await rpc<Booking>('create_pending_booking', {
     p_hotel_id: b.hotelId,

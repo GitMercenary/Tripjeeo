@@ -4,7 +4,7 @@ import { loadBooking } from '@/lib/catalog';
 import { rpc } from '@/lib/db';
 import { formatPaise } from '@/lib/money';
 import { addDays, formatDay, formatTime } from '@/lib/dates';
-import { isUuid } from '@/lib/validate';
+import { isUuid, safeMapsUrl } from '@/lib/validate';
 import { brand } from '@/config/brand';
 import { paymentsMode } from '@/lib/payments';
 import { NotConnected } from '@/components/NotConnected';
@@ -41,6 +41,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const st = STATUS[b.status] ?? { title: b.status, tag: 'tag-warn' };
   const confirmed = ['confirmed', 'checked_in', 'completed'].includes(b.status);
   const pending = b.status === 'pending_payment';
+  const maps = safeMapsUrl(b.hotel.maps_url);
   const wa = brand.whatsappNumber ? `https://wa.me/${brand.whatsappNumber}?text=${encodeURIComponent(`Booking ${b.code}`)}` : null;
 
   return (
@@ -83,8 +84,8 @@ export default async function BookingPage({ params, searchParams }: Props) {
             </div>
             <div className="row-btns" style={{ marginTop: 14 }}>
               <Link className="btn" href={`/booking/${b.code}/receipt?t=${t}`}>Download receipt</Link>
-              {b.hotel.maps_url && <a className="btn btn-ghost" href={b.hotel.maps_url}>Get directions</a>}
-              {wa && <a className="btn btn-ghost" href={wa}>WhatsApp us</a>}
+              {maps && <a className="btn btn-ghost" href={maps} target="_blank" rel="noopener noreferrer">Get directions</a>}
+              {wa && <a className="btn btn-ghost" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
             </div>
           </>
         )}

@@ -105,6 +105,7 @@ export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['s
     const count = num(r.rooms), guests = num(r.max_guests), wd = paise(r.weekday_price), we = paise(r.weekend_price), ex = paise(r.extra_adult);
     if (count === null || !Number.isInteger(count) || count < 0) return void warnings.push(`${line}: "rooms" must be a whole number`);
     if (wd === null || Number.isNaN(wd) || wd < 0) return void warnings.push(`${line}: weekday price missing`);
+    if (wd === 0 || we === 0) return void warnings.push(`${line}: price can't be 0`);
     if ([guests, we, ex].some((v) => v !== null && (Number.isNaN(v) || v < 0))) return void warnings.push(`${line}: max guests and prices must be numbers`);
     if (guests !== null && guests < 1) return void warnings.push(`${line}: max guests must be 1 or more`);
     roomSeen.add(key);

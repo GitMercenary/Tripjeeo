@@ -12,6 +12,12 @@ export async function runSync(): Promise<{ ok: true; run: SyncRun } | { ok: fals
     const sheet = await loadSheet();
     source = sheet.source;
     if (!sheet.hotels.length) throw new Error(sheet.warnings[0] ?? 'The Resorts tab is empty');
+    // Never let the sheet drop a room count below rooms guests have already booked.
+    const clash = await rpc<{ resort: string; room: string; sheet: number; booked: number; night: string }[]>('sync_room_conflicts', { p_rooms: sheet.rooms });
+    if (clash.error) throw new Error(clash.error);
+    if (clash.data?.length) {
+      throw new Error('Nothing was changed. ' + clash.data.map((c) => `${c.resort}, ${c.room}: the sheet says ${c.sheet} rooms but ${c.booked} are already booked on ${c.night}`).join(' · ') + '. Fix the room count in the sheet and sync again.');
+    }
     const message = sheet.warnings.length ? `Skipped ${sheet.warnings.length} row(s): ${sheet.warnings.join(' · ')}` : null;
     const res = await rpc<SyncRun>('sync_catalog', { p_hotels: sheet.hotels, p_rooms: sheet.rooms, p_source: sheet.source, p_message: message });
     if (res.error || !res.data) throw new Error(res.error ?? 'Sync returned nothing');
