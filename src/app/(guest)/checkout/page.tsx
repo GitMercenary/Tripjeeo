@@ -47,13 +47,15 @@ export default async function Checkout({ searchParams }: Props) {
       <h1>Your details</h1>
       <div className="two">
         <div>
-          {tooMany && (
-            <div className="alert">
-              {line.rooms} × {line.name} takes up to {quote.capacity} guests, and you searched for {s.guests}.{' '}
-              <Link href={back}>Add a room</Link>.
+          {tooMany ? (
+            <div className="card">
+              <div className="alert alert-no">
+                {line.rooms} × {line.name} takes up to {quote.capacity} guests, and you searched for {s.guests}. Please add
+                another room, or pick a bigger room, to fit everyone.
+              </div>
+              <p><Link className="btn" href={back}>Add a room</Link></p>
             </div>
-          )}
-          {mode === 'off' ? (
+          ) : mode === 'off' ? (
             <div className="alert alert-no">Online booking is not switched on yet. Please try again later.</div>
           ) : (
             <CheckoutForm

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { rpc } from '@/lib/db';
+import { loadBooking } from '@/lib/catalog';
 import { isUuid } from '@/lib/validate';
 import { RequestForm } from './RequestForm';
 
@@ -19,6 +20,10 @@ export default async function RequestPage({ params, searchParams }: Props) {
   if (res.error) return <div className="card"><h1>Something went wrong</h1><p>We could not load this page. Please try again in a moment.</p></div>;
   const r = res.data;
   if (!r) notFound();
+  const bkRes = await loadBooking(code, t);
+  if (bkRes.error) return <div className="card"><h1>Something went wrong</h1><p>We could not load this page. Please try again in a moment.</p></div>;
+  const bk = bkRes.data;
+  if (!bk) notFound();
   const back = `/booking/${encodeURIComponent(code)}?t=${t}`;
   const title = kind === 'car' ? 'Request a car' : 'Request a bike';
 
@@ -39,7 +44,7 @@ export default async function RequestPage({ params, searchParams }: Props) {
     <>
       <p className="small"><Link href={back}>← Back to booking {code}</Link></p>
       <h1>{title}</h1>
-      <RequestForm kind={kind} code={code} token={t} />
+      <RequestForm kind={kind} code={code} token={t} checkIn={bk.check_in} checkOut={bk.check_out} />
     </>
   );
 }

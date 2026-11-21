@@ -17,6 +17,21 @@ export function todayIST(now: Date = new Date()): string {
   return new Date(now.getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
 }
 
+// Car pickup: from now (India time) or the day before check-in, whichever is later, until the end of the
+// check-out day (drop-off on the way home). Values look like "2026-12-10T09:00".
+export function pickupWindow(checkIn: string, checkOut: string, now: Date = new Date()): { min: string; max: string } {
+  const nowIst = new Date(now.getTime() + 5.5 * 3600e3).toISOString().slice(0, 16);
+  const from = `${addDays(checkIn, -1)}T00:00`;
+  return { min: nowIst > from ? nowIst : from, max: `${checkOut}T23:59` };
+}
+
+export function pickupProblem(when: string, checkIn: string, checkOut: string, now: Date = new Date()): string | null {
+  if (!when) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return 'bad_time';
+  const w = pickupWindow(checkIn, checkOut, now);
+  return when < w.min || when > w.max ? 'bad_time' : null;
+}
+
 export function addDays(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

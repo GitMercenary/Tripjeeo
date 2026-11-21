@@ -2,17 +2,20 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatDay, pickupProblem, pickupWindow } from '@/lib/dates';
 
-type Props = { kind: 'car' | 'bike'; code: string; token: string };
+type Props = { kind: 'car' | 'bike'; code: string; token: string; checkIn: string; checkOut: string };
 
 const MESSAGES: Record<string, string> = {
   already_requested: 'You have already sent this request. Our team will contact you.',
   bad_details: 'Please check the details and try again.',
   not_confirmed: 'This booking is not confirmed yet.',
+  bad_time: 'Please pick a pickup time between the day before your check-in and your check-out day.',
 };
 
-export function RequestForm({ kind, code, token }: Props) {
+export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
   const router = useRouter();
+  const pickup_ = pickupWindow(checkIn, checkOut);
   const [seats, setSeats] = useState('5');
   const [from, setFrom] = useState('');
   const [when, setWhen] = useState('');
@@ -26,6 +29,7 @@ export function RequestForm({ kind, code, token }: Props) {
     e.preventDefault();
     setError(null);
     if (kind === 'car' && !from.trim()) return setError('Please tell us where we should pick you up from.');
+    if (kind === 'car' && pickupProblem(when, checkIn, checkOut)) return setError(MESSAGES.bad_time);
     setBusy(true);
     try {
       const res = await fetch('/api/booking/request', {
@@ -54,7 +58,8 @@ export function RequestForm({ kind, code, token }: Props) {
           <label htmlFor="from">Pickup place</label>
           <input id="from" placeholder="For example Hubli station" maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} />
           <label htmlFor="when">Pickup date and time <span className="mute">(optional)</span></label>
-          <input id="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input id="when" type="datetime-local" value={when} min={pickup_.min} max={pickup_.max} onChange={(e) => setWhen(e.target.value)} />
+          <p className="small mute">Between {formatDay(pickup_.min.slice(0, 10))} and {formatDay(checkOut)}.</p>
         </>
       ) : (
         <>
