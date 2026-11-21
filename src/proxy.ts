@@ -22,7 +22,11 @@ export async function proxy(req: NextRequest) {
     u.search = `?next=${encodeURIComponent(path)}&why=${why}`;
     return NextResponse.redirect(u);
   };
-  if (!url || !key) return toLogin('not-configured');
+  if (!url || !key) {
+    // Local demo (`next dev`, no Supabase keys): no logins exist, so the admin opens directly. Never in production.
+    if (process.env.NODE_ENV === 'development' && area.prefix === '/admin') return NextResponse.next();
+    return toLogin('not-configured');
+  }
 
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(url, key, {

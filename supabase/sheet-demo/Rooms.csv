@@ -1,0 +1,32 @@
+resort,room,description,rooms,max_guests,weekday_price,weekend_price,extra_adult,meals,photos,sort,active
+areca-homestay,Farm room,1 king bed · 240 sq ft · Attached bathroom,3,3,3000,3500,500,All meals,/photos/rooms/room.jpg,1,yes
+backwater-bluff-resort,Lake-view room,1 king bed · 240 sq ft · Attached bathroom,16,3,4200,5000,700,All meals,/photos/rooms/room.jpg,1,yes
+backwater-bluff-resort,Suite,1 king bed · 380 sq ft · Attached bathroom · Balcony,4,4,6900,8200,700,All meals,/photos/rooms/suite.jpg,2,yes
+bamboo-canopy-camp,Jungle tent,1 double bed · 140 sq ft · Attached washroom,10,2,2600,3100,500,All meals,/photos/rooms/tent.jpg,1,yes
+bamboo-canopy-camp,Bamboo hut,1 queen bed · 260 sq ft · Attached bathroom · Sit-out,5,3,3800,4400,500,All meals,/photos/rooms/cottage.jpg,2,yes
+dandeli-town-inn,Standard AC room,1 double bed · 180 sq ft · AC · Attached bathroom,12,2,1800,2200,400,,/photos/rooms/town-room.jpg,1,yes
+dandeli-town-inn,Family room,2 double beds · 320 sq ft · Attached bathroom,4,4,2800,3300,400,,/photos/rooms/room.jpg,2,yes
+green-trail-hostel,Dorm bed,Bunk beds · Shared washrooms · Lockers,20,1,600,750,0,,/photos/rooms/dorm.jpg,1,yes
+green-trail-hostel,Private room,1 double bed · 180 sq ft · AC · Attached bathroom,4,2,1400,1700,400,,/photos/rooms/town-room.jpg,2,yes
+hornbill-nest-treehouses,Treehouse,1 queen bed · 160 sq ft · Private balcony · Attached bathroom,4,2,5600,6500,0,All meals,/photos/rooms/treehouse.jpg,1,yes
+hornbill-river-resort,Deluxe room,1 king bed · 240 sq ft · Attached bathroom,24,3,3600,4200,700,All meals,/photos/rooms/room.jpg,1,yes
+hornbill-river-resort,Premium cottage,1 queen bed · 260 sq ft · Attached bathroom · Sit-out,12,4,5200,6100,700,All meals,/photos/rooms/cottage.jpg,2,yes
+hornbill-river-resort,Dormitory (14 beds),Bunk beds · Shared washrooms · Lockers,1,14,15400,18200,0,All meals,/photos/rooms/dorm.jpg,3,yes
+hornbill-river-resort,Dormitory (8 beds),Bunk beds · Shared washrooms · Lockers,1,8,8800,10400,0,All meals,/photos/rooms/dorm.jpg,4,yes
+kali-jungle-camp,Jungle tent,1 double bed · 140 sq ft · Attached washroom,8,2,3100,3600,600,All meals,/photos/rooms/tent.jpg,1,yes
+kali-jungle-camp,Treehouse,1 queen bed · 160 sq ft · Private balcony · Attached bathroom,4,3,4800,5600,600,All meals,/photos/rooms/treehouse.jpg,2,yes
+kali-kayak-club,Adventure room,1 king bed · 240 sq ft · Attached bathroom,12,3,4800,5800,800,All meals,/photos/rooms/room.jpg,1,yes
+kali-kayak-club,Group dorm (10 beds),Bunk beds · Shared washrooms · Lockers,1,10,11000,13000,0,All meals,/photos/rooms/dorm.jpg,2,yes
+kingfisher-bend-retreat,River cottage,1 queen bed · 260 sq ft · Attached bathroom · Sit-out,10,3,4500,5400,700,All meals,/photos/rooms/cottage.jpg,1,yes
+kingfisher-bend-retreat,Family cottage,2 double beds · 320 sq ft · Attached bathroom,4,5,6400,7600,700,All meals,/photos/rooms/cottage.jpg,2,yes
+pepper-trail-homestay,Garden room,1 king bed · 240 sq ft · Attached bathroom,4,3,2800,3300,500,Breakfast included,/photos/rooms/room.jpg,1,yes
+riverbend-cottages,River-view cottage,1 queen bed · 260 sq ft · Attached bathroom · Sit-out,8,3,4200,5200,800,Breakfast included,/photos/rooms/cottage.jpg,1,yes
+riverbend-cottages,Family cottage,2 double beds · 320 sq ft · Attached bathroom,4,5,6200,7400,800,Breakfast included,/photos/rooms/cottage.jpg,2,yes
+riverbend-cottages,Tent by the river,1 double bed · 140 sq ft · Attached washroom,6,2,2200,2600,500,Breakfast included,/photos/rooms/tent.jpg,3,yes
+riverside-family-resort,Family room,2 double beds · 320 sq ft · Attached bathroom,14,5,5200,6100,700,All meals,/photos/rooms/room.jpg,1,yes
+riverside-family-resort,Deluxe room,1 king bed · 240 sq ft · Attached bathroom,10,3,3800,4500,700,All meals,/photos/rooms/room.jpg,2,yes
+supa-backwater-camp,Camping tent,1 double bed · 140 sq ft · Attached washroom,14,2,2400,2900,0,All meals,/photos/rooms/tent.jpg,1,yes
+supa-backwater-camp,Pool-view room,1 king bed · 380 sq ft · Attached bathroom · Balcony,2,5,6500,7600,800,All meals,/photos/rooms/suite.jpg,2,yes
+supa-backwater-camp,Deluxe room,1 king bed · 240 sq ft · Attached bathroom,4,9,9900,11700,0,All meals,/photos/rooms/room.jpg,3,yes
+syntheri-rock-cottages,Stone cottage,1 queen bed · 260 sq ft · Attached bathroom · Sit-out,6,3,3900,4600,600,Breakfast included,/photos/rooms/cottage.jpg,1,yes
+teak-grove-villas,Pool villa,1 king bed · 380 sq ft · Attached bathroom · Balcony,8,4,6900,8200,1000,,/photos/rooms/suite.jpg,1,yes

@@ -1,0 +1,48 @@
+import { notFound } from 'next/navigation';
+import { loadBooking } from '@/lib/catalog';
+import { formatPaise } from '@/lib/money';
+import { formatDay } from '@/lib/dates';
+import { isUuid } from '@/lib/validate';
+import { brand } from '@/config/brand';
+import { PrintButton } from './PrintButton';
+
+export const metadata = { title: 'Receipt', robots: { index: false } };
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> };
+
+export default async function Receipt({ params, searchParams }: Props) {
+  const { code } = await params;
+  const { t } = await searchParams;
+  if (!t || !isUuid(t)) notFound();
+  const res = await loadBooking(code, t);
+  const b = res.data;
+  if (!b || !['confirmed', 'checked_in', 'completed'].includes(b.status)) notFound();
+
+  return (
+    <div className="receipt card">
+      <div className="receipt-head">
+        <div>
+          <h1 style={{ margin: 0 }}>Payment receipt</h1>
+          <div className="mute small">Booking {b.code}</div>
+        </div>
+        <strong>{brand.name}</strong>
+      </div>
+      <dl className="receipt-grid">
+        <dt>Guest</dt><dd>{b.guest_name}</dd>
+        <dt>Resort</dt><dd>{b.hotel.name}, {b.hotel.area}</dd>
+        <dt>Check in</dt><dd>{formatDay(b.check_in)}</dd>
+        <dt>Check out</dt><dd>{formatDay(b.check_out)} ({b.nights} {b.nights === 1 ? 'night' : 'nights'})</dd>
+      </dl>
+      <table className="receipt-table">
+        <thead><tr><th>Room</th><th className="r">Amount</th></tr></thead>
+        <tbody>
+          {b.items.map((i) => <tr key={i.name}><td>{i.rooms} × {i.name}</td><td className="r">{formatPaise(i.price_paise)}</td></tr>)}
+        </tbody>
+        <tfoot><tr><th>Total paid</th><th className="r">{formatPaise(b.paid_paise)}</th></tr></tfoot>
+      </table>
+      <p className="mute small">Sold by: [legal name and GST number to be added]. This receipt is generated automatically.</p>
+      <PrintButton />
+    </div>
+  );
+}

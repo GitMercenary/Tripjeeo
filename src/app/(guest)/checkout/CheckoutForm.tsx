@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ARRIVAL_WINDOWS, checkoutErrorMessage, validateGuest, type GuestInput } from '@/lib/validate';
 import type { PaymentsMode } from '@/lib/payments';
+import { DemoPay } from './DemoPay';
 
 type Props = {
   hotelId: string;
@@ -48,6 +49,9 @@ export function CheckoutForm(p: Props) {
   const [errors, setErrors] = useState<Partial<Record<keyof GuestInput, string>>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Demo mode: the booking is created once; a failed payment can be retried on the same booking.
+  const [pending, setPending] = useState<CheckoutReply | null>(null);
+  const [payOpen, setPayOpen] = useState(false);
 
   const set = (k: keyof GuestInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }));
@@ -63,6 +67,11 @@ export function CheckoutForm(p: Props) {
     setErrors({});
     setBusy(true);
     try {
+      if (pending) {
+        setPayOpen(true);
+        setBusy(false);
+        return;
+      }
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -82,13 +91,9 @@ export function CheckoutForm(p: Props) {
       const bookingUrl = `/booking/${encodeURIComponent(r.code)}?t=${r.token}`;
 
       if (r.mode === 'stub') {
-        const pay = await fetch('/api/checkout/stub-pay', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: r.code, token: r.token }),
-        });
-        if (!pay.ok) throw new Error(((await pay.json()) as { error?: string }).error ?? 'failed');
-        router.push(bookingUrl);
+        setPending(r);
+        setPayOpen(true);
+        setBusy(false);
         return;
       }
 
@@ -139,11 +144,17 @@ export function CheckoutForm(p: Props) {
 
       <p className="mute small">By paying you agree to the cancellation policy. No account needed. Your booking link comes on WhatsApp.</p>
       <button className="btn btn-block" type="submit" disabled={busy || p.disabled}>
-        {busy ? 'Please wait…' : p.mode === 'stub' ? `Pay ${p.totalLabel} (test, no money)` : `Pay ${p.totalLabel}`}
+        {busy ? 'Please wait…' : pending ? `Try payment again (${p.totalLabel})` : `Pay ${p.totalLabel}`}
       </button>
       <p className="mute small" style={{ textAlign: 'center', marginBottom: 0 }}>
-        {p.mode === 'stub' ? 'Test mode: payment is simulated.' : 'UPI · Cards · Netbanking, by Razorpay'}
+        {p.mode === 'stub' ? 'Demo mode: a practice payment window opens. No money moves.' : 'UPI · Cards · Netbanking, by Razorpay'}
       </p>
+      {payOpen && pending && (
+        <DemoPay code={pending.code} token={pending.token} amountLabel={p.totalLabel}
+          onPaid={() => router.push(`/booking/${encodeURIComponent(pending.code)}?t=${pending.token}`)}
+          onFailed={() => { setPayOpen(false); setProblem('Payment cancelled. Nothing was charged. Your rooms are held for a few minutes, so you can pay again.'); }}
+          onClose={() => setPayOpen(false)} />
+      )}
     </form>
   );
 }

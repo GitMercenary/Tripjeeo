@@ -8,7 +8,8 @@ import { env, isSupabaseConfigured } from '@/lib/env';
  * Server-side calls to the SQL functions (the rules live in SQL, see supabase/migrations).
  *
  *   supabase : the real thing. Service role, used on Vercel and whenever the Supabase env values are set.
- *   local    : no keys needed. Real Postgres in-process (PGlite) running the real migrations + seed data.
+ *   local    : no keys needed. Real Postgres in-process (PGlite) running the real migrations + seed data,
+ *              then the resort catalog is synced from the sheet (demo CSVs unless GOOGLE_SHEET_ID is set).
  *              Only in `next dev`, or when LOCAL_DB=1. Data lives in memory and resets on restart.
  *   none     : not connected. Pages say so, nothing crashes.
  */
@@ -34,7 +35,15 @@ async function bootLocalDb(): Promise<LocalDb> {
   const migDir = join(/* turbopackIgnore: true */ root, 'supabase', 'migrations');
   for (const f of readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(read('supabase', 'migrations', f));
   await db.exec(read('supabase', 'seed.sql'));
-  await db.exec(read('supabase', 'seed-demo.sql'));
+  // Resorts + rooms come from the sheet (GOOGLE_SHEET_ID, or the demo CSVs), exactly like the admin "Sync" button.
+  try {
+    const { loadSheet } = await import('@/lib/sheet');
+    const sheet = await loadSheet();
+    const message = sheet.warnings.length ? `Skipped ${sheet.warnings.length} row(s): ${sheet.warnings.join(' · ')}` : null;
+    await db.query('select public.sync_catalog($1, $2, $3, $4)', [JSON.stringify(sheet.hotels), JSON.stringify(sheet.rooms), sheet.source, message]);
+  } catch (e) {
+    console.warn('[local db] sheet sync at start failed:', e instanceof Error ? e.message : e);
+  }
   return db;
 }
 

@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadBooking } from '@/lib/catalog';
+import { rpc } from '@/lib/db';
 import { formatPaise } from '@/lib/money';
 import { addDays, formatDay, formatTime } from '@/lib/dates';
 import { isUuid } from '@/lib/validate';
 import { brand } from '@/config/brand';
+import { paymentsMode } from '@/lib/payments';
 import { NotConnected } from '@/components/NotConnected';
 import { RefreshWhilePending } from './RefreshWhilePending';
 
 export const metadata = { title: 'Your booking', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string; sent?: string }> };
 
 const STATUS: Record<string, { title: string; tag: string }> = {
   pending_payment: { title: 'Waiting for your payment', tag: 'tag-warn' },
@@ -26,7 +28,7 @@ const STATUS: Record<string, { title: string; tag: string }> = {
 // Access = booking code + the secret token from the WhatsApp link. (Phone-OTP lookup is a later add-on.)
 export default async function BookingPage({ params, searchParams }: Props) {
   const { code } = await params;
-  const { t } = await searchParams;
+  const { t, sent } = await searchParams;
   if (!t || !isUuid(t)) {
     return <div className="card"><h1>Booking {code}</h1><p>Open the link we sent you on WhatsApp to see this booking.</p></div>;
   }
@@ -35,6 +37,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const b = res.data;
   if (!b) notFound();
 
+  const reqs = (await rpc<{ car: { seats: number; from: string } | null; bike: { bikes: number; days: number } | null } | null>('guest_requests', { p_code: code, p_token: t })).data;
   const st = STATUS[b.status] ?? { title: b.status, tag: 'tag-warn' };
   const confirmed = ['confirmed', 'checked_in', 'completed'].includes(b.status);
   const pending = b.status === 'pending_payment';
@@ -72,11 +75,23 @@ export default async function BookingPage({ params, searchParams }: Props) {
               <li><strong>{formatDay(addDays(b.check_in, -1))}</strong> · Reminder with directions and the resort’s number.</li>
               <li><strong>{formatDay(b.check_in)}</strong> · Show this booking at reception.</li>
             </ol>
+            {sent && <div className="alert" style={{ marginTop: 14 }}>Request sent. Our team will contact you on WhatsApp with the price.</div>}
+            <h2>Need a ride or a bike?</h2>
+            <div className="req-grid">
+              <RequestTile href={`/booking/${b.code}/request?kind=car&t=${t}`} icon="🚗" title="Request a car" done={reqs?.car ? `Requested: ${reqs.car.seats}-seater from ${reqs.car.from}` : null} hint="5 or 7 seater pickup" />
+              <RequestTile href={`/booking/${b.code}/request?kind=bike&t=${t}`} icon="🏍️" title="Request a bike" done={reqs?.bike ? `Requested: ${reqs.bike.bikes} ${reqs.bike.bikes === 1 ? 'bike' : 'bikes'} for ${reqs.bike.days} ${reqs.bike.days === 1 ? 'day' : 'days'}` : null} hint="Rent for your stay" />
+            </div>
             <div className="row-btns" style={{ marginTop: 14 }}>
+              <Link className="btn" href={`/booking/${b.code}/receipt?t=${t}`}>Download receipt</Link>
               {b.hotel.maps_url && <a className="btn btn-ghost" href={b.hotel.maps_url}>Get directions</a>}
               {wa && <a className="btn btn-ghost" href={wa}>WhatsApp us</a>}
             </div>
           </>
+        )}
+        {confirmed && paymentsMode() === 'stub' && (
+          <div className="alert" style={{ marginTop: 14 }}>
+            Demo: see the WhatsApp messages and email this booking just sent. <Link href="/admin/messages">Open the messages</Link>
+          </div>
         )}
         <p className="mute small" style={{ marginTop: 16 }}>
           Need to cancel? {wa ? <a href={wa}>Message us on WhatsApp</a> : 'Message us on WhatsApp'}. Cancellations and refunds are handled by our team, not the resort.
@@ -97,6 +112,16 @@ export default async function BookingPage({ params, searchParams }: Props) {
         <p className="mute small" style={{ marginBottom: 0 }}>{b.hotel.cancellation_policy}</p>
       </aside>
     </div>
+  );
+}
+
+function RequestTile({ href, icon, title, hint, done }: { href: string; icon: string; title: string; hint: string; done: string | null }) {
+  return (
+    <Link className="req-tile" href={href}>
+      <span className="req-ic" aria-hidden>{icon}</span>
+      <span><strong>{title}</strong><span className="small mute" style={{ display: 'block' }}>{done ?? hint}</span></span>
+      <span className={`tag ${done ? 'tag-ok' : ''}`}>{done ? 'Sent' : 'Ask'}</span>
+    </Link>
   );
 }
 

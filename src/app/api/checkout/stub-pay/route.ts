@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { paymentsMode, stubOrderId, stubPaymentId } from '@/lib/payments';
 import { isUuid } from '@/lib/validate';
+import { notifyBookingConfirmed } from '@/lib/notify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,5 +33,6 @@ export async function POST(req: Request) {
     p_amount_paise: b.data.total_paise,
   });
   if (r.error) return NextResponse.json({ error: 'failed' }, { status: 500 });
+  if (r.data === 'confirmed') await notifyBookingConfirmed(stubOrderId(code)); // the same step the real webhook does
   return NextResponse.json({ ok: true, result: r.data });
 }

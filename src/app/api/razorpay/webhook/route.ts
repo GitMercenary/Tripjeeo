@@ -45,9 +45,9 @@ export async function POST(req: Request) {
   }
   await db.from('payment_events').update({ result }).eq('event_id', eventId);
 
-  if (result === 'confirmed') await notifyBookingConfirmed(db, pay.orderId);
+  if (result === 'confirmed') await notifyBookingConfirmed(pay.orderId);
   else if (['amount_mismatch', 'paid_no_room', 'paid_after_cancel'].includes(result as string)) {
-    await notifyNeedsAttention(db, pay.orderId, result as string);
+    await notifyNeedsAttention(pay.orderId, result as string);
   }
   return NextResponse.json({ ok: true, result });
 }
