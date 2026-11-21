@@ -48,6 +48,11 @@ export function formatDay(iso: string): string {
   return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
 }
 
+/** 'Thu 10 Dec 2026'. For receipts, booking details and emails, where the year must be clear. */
+export function formatDayYear(iso: string): string {
+  return `${formatDay(iso)} ${iso.slice(0, 4)}`;
+}
+
 /** '12–14 Dec' or '30 Dec – 2 Jan' */
 export function formatRange(from: string, to: string): string {
   const a = new Date(`${from}T00:00:00Z`);

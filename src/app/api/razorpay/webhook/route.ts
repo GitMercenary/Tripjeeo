@@ -14,7 +14,9 @@ export async function POST(req: Request) {
   const secret = env('RAZORPAY_WEBHOOK_SECRET');
   if (!secret) return NextResponse.json({ error: 'not configured' }, { status: 503 });
 
+  if (Number(req.headers.get('content-length') ?? '0') > 256 * 1024) return NextResponse.json({ error: 'too_large' }, { status: 413 });
   const raw = await req.text(); // raw bytes as sent; never re-serialise before verifying
+  if (raw.length > 256 * 1024) return NextResponse.json({ error: 'too_large' }, { status: 413 });
   if (!verifyWebhookSignature(raw, req.headers.get('x-razorpay-signature'), secret)) {
     return NextResponse.json({ error: 'bad signature' }, { status: 400 });
   }

@@ -2,7 +2,7 @@
 // templates + email, so what the client sees in the demo is what guests will get.
 import type { WhatsAppTemplate } from '@/lib/whatsapp';
 import { formatPaise } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { formatDay, formatDayYear } from '@/lib/dates';
 
 const ATTENTION: Record<string, string> = {
   amount_mismatch: 'the amount paid does not match the booking',
@@ -12,7 +12,7 @@ const ATTENTION: Record<string, string> = {
 };
 
 // "2026-12-10T09:00" (from the date-time field) → "Thu 10 Dec, 9:00 am". Anything else is shown as typed.
-function niceWhen(v: string): string {
+export function niceWhen(v: string): string {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(v);
   if (!m) return v;
   const h = Number(m[2]);
@@ -58,7 +58,7 @@ export function emailReceipt(d: ReceiptData): { subject: string; text: string; h
   const subject = `Booking confirmed · ${d.code} · ${d.hotel}`;
   const text = [
     `Hi ${d.guestName},`, '', `Your stay at ${d.hotel} is confirmed.`, '',
-    `Booking: ${d.code}`, `Check in: ${formatDay(d.checkIn)}`, `Check out: ${formatDay(d.checkOut)}`,
+    `Booking: ${d.code}`, `Check in: ${formatDayYear(d.checkIn)}`, `Check out: ${formatDayYear(d.checkOut)}`,
     ...rooms.map((r) => `Room: ${r}`), `Paid: ${formatPaise(d.paidPaise)}`, '',
     `Your booking: ${d.link}`, `Receipt: ${d.receiptLink}`,
   ].join('\n');
@@ -69,7 +69,7 @@ export function emailReceipt(d: ReceiptData): { subject: string; text: string; h
 <h1 style="font-size:22px;margin:16px 0 4px">Your stay is confirmed</h1>
 <p style="margin:0 0 18px;color:#667064">Hi ${esc(d.guestName)}, we’ve got your payment. See you soon at ${esc(d.hotel)}${d.area ? `, ${esc(d.area)}` : ''}.</p>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #e3e8df;border-bottom:1px solid #e3e8df">
-${row('Booking', d.code)}${row('Check in', formatDay(d.checkIn))}${row('Check out', formatDay(d.checkOut))}${rooms.map((r) => row('Room', r)).join('')}${row('Paid', formatPaise(d.paidPaise))}
+${row('Booking', d.code)}${row('Check in', formatDayYear(d.checkIn))}${row('Check out', formatDayYear(d.checkOut))}${rooms.map((r) => row('Room', r)).join('')}${row('Paid', formatPaise(d.paidPaise))}
 </table>
 <p style="margin:22px 0 8px"><a href="${esc(d.link)}" style="background:#1a4d2e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">View your booking</a></p>
 <p style="margin:0"><a href="${esc(d.receiptLink)}" style="color:#1a4d2e">Open receipt</a></p>

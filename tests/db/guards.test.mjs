@@ -60,3 +60,41 @@ test('payment after cancel: counted once even when Razorpay retries', async () =
   assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'paid_after_cancel');
   assert.equal((await one(db, 'select paid_paise from bookings where id = $1', [b.id])).paid_paise, b.total_paise, 'not tripled');
 });
+
+test('reception and owner can read bookings but never the guest link token', async () => {
+  const { asUser, rejects } = await import('./helpers.mjs');
+  const db = await freshDb();
+  for (const uid of [ID.recRiverbend, ID.owner]) {
+    const r = await asUser(db, uid, (tx) => tx.query('select code, status from public.bookings limit 1'));
+    assert.ok(r.rows.length >= 0);
+    await rejects(asUser(db, uid, (tx) => tx.query('select access_token from public.bookings limit 1')), 'permission denied');
+  }
+});
+
+test('checkout_attempt: shared per-visitor limit', async () => {
+  const db = await freshDb();
+  const go = async (ip) => (await one(db, 'select public.checkout_attempt($1, 3, 600) as ok', [ip])).ok;
+  assert.deepEqual([await go('1.1.1.1'), await go('1.1.1.1'), await go('1.1.1.1'), await go('1.1.1.1')], [true, true, true, false]);
+  assert.equal(await go('2.2.2.2'), true, 'another visitor is not affected');
+  await db.query(`update public.checkout_attempts set at = now() - interval '11 minutes'`);
+  assert.equal(await go('1.1.1.1'), true, 'old attempts stop counting');
+});
+
+test('car/bike requests: missing or non-number values get a precise refusal', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await db.query(`update bookings set razorpay_order_id = 'order_req' where id = $1`, [b.id]);
+  await pay(db, 'order_req', 'pay_req', b.total_paise);
+  const ask = async (kind, details) => (await one(db, 'select public.guest_add_request($1, $2, $3, $4::jsonb) as r',
+    [b.code, b.access_token, kind, JSON.stringify(details)])).r;
+  assert.equal(await ask('car', { seats: null, from: 'Hubli' }), 'bad_seats');
+  assert.equal(await ask('car', { seats: 'x', from: 'Hubli' }), 'bad_seats');
+  assert.equal(await ask('car', { seats: 6, from: 'Hubli' }), 'bad_seats');
+  assert.equal(await ask('car', { seats: 5, from: ' ' }), 'bad_from');
+  assert.equal(await ask('car', { seats: 5, from: 'x'.repeat(81) }), 'too_long');
+  assert.equal(await ask('bike', { bikes: null, days: 2 }), 'bad_bikes');
+  assert.equal(await ask('bike', { bikes: 2, days: 'x' }), 'bad_days');
+  assert.equal(await ask('bike', { bikes: 2, days: 2, pickup: 'y'.repeat(61) }), 'too_long');
+  assert.equal(await ask('car', { seats: 7, from: 'Hubli' }), 'ok');
+  assert.equal(await ask('bike', { bikes: 2, days: 2 }), 'ok');
+});

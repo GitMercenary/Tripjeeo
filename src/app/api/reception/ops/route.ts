@@ -3,20 +3,19 @@ import { NextResponse } from 'next/server';
 import { createUserClient } from '@/lib/supabase/server';
 import { httpStatusFor } from '@/lib/db-errors';
 import type { OutboxOp } from '@/lib/outbox';
+import { forbiddenOrigin, publicError, readJson, sameOrigin, staffUser } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const db = await createUserClient();
-  const { data: auth } = await db.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'login' }, { status: 401 });
+  if (!sameOrigin(req)) return forbiddenOrigin();
+  const who = await staffUser(createUserClient);
+  if (!who.ok) return who.res;
+  const db = who.db;
 
-  let op: OutboxOp;
-  try {
-    op = (await req.json()) as OutboxOp;
-  } catch {
-    return NextResponse.json({ error: 'bad json' }, { status: 400 });
-  }
+  const parsed = await readJson<OutboxOp>(req);
+  if (!parsed.ok) return parsed.res;
+  const op = parsed.body;
 
   // Ops are replayed with p_queued_at: if the room was sold meanwhile, SQL records conflict=true
   // instead of failing (see docs/ARCHITECTURE.md "honest limit").
@@ -38,7 +37,7 @@ export async function POST(req: Request) {
 
   const { data, error } = await call.single<{ conflict?: boolean; status?: string }>();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: httpStatusFor(error.message) });
+    return NextResponse.json({ error: publicError(error.message, 'reception/ops') }, { status: httpStatusFor(error.message) });
   }
   return NextResponse.json({ ok: true, conflict: Boolean(data?.conflict) });
 }

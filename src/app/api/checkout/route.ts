@@ -9,6 +9,7 @@ import { httpStatusFor } from '@/lib/db-errors';
 import { paymentsMode, stubOrderId } from '@/lib/payments';
 import { isIsoDate, nightsBetween, MAX_GUESTS, MAX_NIGHTS } from '@/lib/dates';
 import { isUuid, validateGuest } from '@/lib/validate';
+import { readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,22 +30,17 @@ type Booking = { id: string; code: string; access_token: string; total_paise: nu
 
 const MAX_ROOMS_PER_BOOKING = 10;
 const MAX_PENDING_PER_PHONE = 2;
-const IP_LIMIT = 8; // checkouts per IP per 10 minutes
-const IP_WINDOW_MS = 10 * 60 * 1000;
-// Per server instance. Together with the per-phone limit in the database this stops one script holding every room.
-const ipHits = new Map<string, number[]>();
+const IP_LIMIT = 8; // checkouts per visitor per 10 minutes
+const IP_WINDOW_SECONDS = 10 * 60;
 
+// The visitor's address as reported by the hosting platform, never a value the browser can set itself.
+// Vercel overwrites x-vercel-forwarded-for / x-real-ip with the real client address. In local dev any
+// header is accepted so tests can act as different visitors.
 function clientIp(req: Request): string {
-  return (req.headers.get('x-forwarded-for')?.split(',')[0] ?? req.headers.get('x-real-ip') ?? 'local').trim();
-}
-
-function ipAllowed(ip: string, now = Date.now()): boolean {
-  const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < IP_WINDOW_MS);
-  if (recent.length >= IP_LIMIT) { ipHits.set(ip, recent); return false; }
-  recent.push(now);
-  ipHits.set(ip, recent);
-  if (ipHits.size > 5000) for (const [k, v] of ipHits) if (!v.some((t) => now - t < IP_WINDOW_MS)) ipHits.delete(k);
-  return true;
+  const h = (k: string) => req.headers.get(k)?.split(',')[0]?.trim() || null;
+  if (process.env.VERCEL) return h('x-vercel-forwarded-for') ?? h('x-real-ip') ?? 'unknown';
+  if (process.env.NODE_ENV === 'development') return h('x-forwarded-for') ?? 'local';
+  return h('x-real-ip') ?? 'unknown';
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -54,13 +50,10 @@ export async function POST(req: Request) {
   const mode = paymentsMode();
   if (mode === 'off') return fail('not configured', 503);
 
-  let b: Body;
-  try {
-    b = (await req.json()) as Body;
-  } catch {
-    return fail('bad json', 400);
-  }
-  // Rate limits: see ipAllowed() and live_pending_for_phone below.
+  const parsed = await readJson<Body>(req);
+  if (!parsed.ok) return parsed.res;
+  const b = parsed.body;
+  // Rate limits: checkout_attempt (per visitor) and live_pending_for_phone (per phone), both in the database.
 
   // Shape checks here; every business rule (live hotel, free rooms, capacity, price) is enforced in SQL.
   if (!isUuid(b.hotelId)) return fail('hotel_not_found');
@@ -87,7 +80,9 @@ export async function POST(req: Request) {
 
   // Anti-abuse: unpaid checkouts hold rooms for 10 minutes, so cap how much one visitor / one phone can hold.
   if (cleanItems.reduce((n, it) => n + it.rooms, 0) > MAX_ROOMS_PER_BOOKING) return fail('too_many_rooms');
-  if (!ipAllowed(clientIp(req))) return fail('too_many_attempts', 429);
+  const attempt = await rpc<boolean>('checkout_attempt', { p_ip: clientIp(req), p_limit: IP_LIMIT, p_window_seconds: IP_WINDOW_SECONDS });
+  if (attempt.error) return fail('failed', 500);
+  if (attempt.data === false) return fail('too_many_attempts', 429);
   const pendingForPhone = await rpc<number>('live_pending_for_phone', { p_phone: g.value.phone });
   if (pendingForPhone.error) return fail('failed', 500);
   if ((pendingForPhone.data ?? 0) >= MAX_PENDING_PER_PHONE) return fail('too_many_pending', 429);

@@ -9,6 +9,11 @@ type Props = { kind: 'car' | 'bike'; code: string; token: string; checkIn: strin
 const MESSAGES: Record<string, string> = {
   already_requested: 'You have already sent this request. Our team will contact you.',
   bad_details: 'Please check the details and try again.',
+  bad_seats: 'Please choose a 5 or 7 seater car.',
+  bad_from: 'Please tell us where we should pick you up from.',
+  bad_bikes: 'Please choose between 1 and 10 bikes.',
+  bad_days: 'Please choose between 1 and 14 days.',
+  too_long: 'That text is too long. Please keep the pickup place under 80 characters and the pickup time under 60.',
   not_confirmed: 'This booking is not confirmed yet.',
   bad_time: 'Please pick a pickup time between the day before your check-in and your check-out day.',
 };

@@ -6,6 +6,7 @@ import { rpc } from '@/lib/db';
 import { paymentsMode, stubOrderId, stubPaymentId } from '@/lib/payments';
 import { isUuid } from '@/lib/validate';
 import { notifyBookingConfirmed } from '@/lib/notify';
+import { readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,12 +14,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   if (paymentsMode() !== 'stub') return NextResponse.json({ error: 'not found' }, { status: 404 });
 
-  let body: { code?: unknown; token?: unknown };
-  try {
-    body = (await req.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: 'bad json' }, { status: 400 });
-  }
+  const parsed = await readJson<{ code?: unknown; token?: unknown }>(req);
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const code = typeof body.code === 'string' && /^[A-Z]{2}-\d{4}-\d{3,6}$/.test(body.code) ? body.code : null;
   if (!code || !isUuid(body.token)) return NextResponse.json({ error: 'bad request' }, { status: 400 });
 

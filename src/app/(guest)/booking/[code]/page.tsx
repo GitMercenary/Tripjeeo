@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { loadBooking } from '@/lib/catalog';
 import { rpc } from '@/lib/db';
 import { formatPaise } from '@/lib/money';
-import { addDays, formatDay, formatTime } from '@/lib/dates';
+import { addDays, formatDay, formatDayYear, formatTime } from '@/lib/dates';
+import { niceWhen } from '@/lib/messages';
 import { isUuid, safeMapsUrl } from '@/lib/validate';
 import { brand } from '@/config/brand';
 import { paymentsMode } from '@/lib/payments';
@@ -37,7 +38,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const b = res.data;
   if (!b) notFound();
 
-  const reqs = (await rpc<{ car: { seats: number; from: string } | null; bike: { bikes: number; days: number } | null } | null>('guest_requests', { p_code: code, p_token: t })).data;
+  const reqs = (await rpc<{ car: { seats: number; from: string; when?: string } | null; bike: { bikes: number; days: number } | null } | null>('guest_requests', { p_code: code, p_token: t })).data;
   const st = STATUS[b.status] ?? { title: b.status, tag: 'tag-warn' };
   const confirmed = ['confirmed', 'checked_in', 'completed'].includes(b.status);
   const pending = b.status === 'pending_payment';
@@ -79,7 +80,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
             {sent && <div className="alert" style={{ marginTop: 14 }}>Request sent. Our team will contact you on WhatsApp with the price.</div>}
             <h2>Need a ride or a bike?</h2>
             <div className="req-grid">
-              <RequestTile href={`/booking/${b.code}/request?kind=car&t=${t}`} icon="🚗" title="Request a car" done={reqs?.car ? `Requested: ${reqs.car.seats}-seater from ${reqs.car.from}` : null} hint="5 or 7 seater pickup" />
+              <RequestTile href={`/booking/${b.code}/request?kind=car&t=${t}`} icon="🚗" title="Request a car" done={reqs?.car ? `Requested: ${reqs.car.seats}-seater from ${reqs.car.from}${reqs.car.when ? `, ${niceWhen(reqs.car.when)}` : ''}` : null} hint="5 or 7 seater pickup" />
               <RequestTile href={`/booking/${b.code}/request?kind=bike&t=${t}`} icon="🏍️" title="Request a bike" done={reqs?.bike ? `Requested: ${reqs.bike.bikes} ${reqs.bike.bikes === 1 ? 'bike' : 'bikes'} for ${reqs.bike.days} ${reqs.bike.days === 1 ? 'day' : 'days'}` : null} hint="Rent for your stay" />
             </div>
             <div className="row-btns" style={{ marginTop: 14 }}>
@@ -103,8 +104,8 @@ export default async function BookingPage({ params, searchParams }: Props) {
         <strong>{b.hotel.name}</strong>
         <div className="mute small" style={{ marginBottom: 10 }}>{b.hotel.area}</div>
         <dl>
-          <dt>Check in</dt><dd>{formatDay(b.check_in)}, from {formatTime(b.hotel.check_in_time)}</dd>
-          <dt>Check out</dt><dd>{formatDay(b.check_out)}, by {formatTime(b.hotel.check_out_time)}</dd>
+          <dt>Check in</dt><dd>{formatDayYear(b.check_in)}, from {formatTime(b.hotel.check_in_time)}</dd>
+          <dt>Check out</dt><dd>{formatDayYear(b.check_out)}, by {formatTime(b.hotel.check_out_time)}</dd>
           {b.items.map((i) => (<FragmentRow key={i.name} label="Room" value={`${i.rooms} × ${i.name}`} />))}
           <dt>Guests</dt><dd>{b.adults + b.children}</dd>
           {b.arrival_window && (<><dt>Arriving</dt><dd>{b.arrival_window}</dd></>)}

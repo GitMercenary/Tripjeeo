@@ -2,13 +2,14 @@
 // The service worker caches this response so the desk still sees arrivals with no signal.
 import { NextResponse } from 'next/server';
 import { createUserClient } from '@/lib/supabase/server';
+import { publicError, staffUser } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const db = await createUserClient();
-  const { data: auth } = await db.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'login' }, { status: 401 });
+  const who = await staffUser(createUserClient);
+  if (!who.ok) return who.res;
+  const db = who.db;
 
   const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 29.5 * 3600e3).toISOString().slice(0, 10);
@@ -19,7 +20,7 @@ export async function GET() {
     .lte('check_in', tomorrow)
     .gte('check_out', today)
     .order('check_in');
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: publicError(error.message, 'reception/today') }, { status: 500 });
 
   // Small payload on purpose: no money fields, no photos.
   return NextResponse.json({ today, tomorrow, savedAt: new Date().toISOString(), bookings: data });

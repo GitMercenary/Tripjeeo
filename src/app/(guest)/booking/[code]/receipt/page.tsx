@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { loadBooking } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { formatDayYear } from '@/lib/dates';
 import { isUuid } from '@/lib/validate';
 import { brand } from '@/config/brand';
 import { PrintButton } from './PrintButton';
@@ -31,8 +31,8 @@ export default async function Receipt({ params, searchParams }: Props) {
       <dl className="receipt-grid">
         <dt>Guest</dt><dd>{b.guest_name}</dd>
         <dt>Resort</dt><dd>{b.hotel.name}, {b.hotel.area}</dd>
-        <dt>Check in</dt><dd>{formatDay(b.check_in)}</dd>
-        <dt>Check out</dt><dd>{formatDay(b.check_out)} ({b.nights} {b.nights === 1 ? 'night' : 'nights'})</dd>
+        <dt>Check in</dt><dd>{formatDayYear(b.check_in)}</dd>
+        <dt>Check out</dt><dd>{formatDayYear(b.check_out)} ({b.nights} {b.nights === 1 ? 'night' : 'nights'})</dd>
       </dl>
       <table className="receipt-table">
         <thead><tr><th>Room</th><th className="r">Amount</th></tr></thead>
