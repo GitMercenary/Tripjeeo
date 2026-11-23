@@ -18,7 +18,9 @@ export function isEmail(s: string): boolean {
   return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 }
 
-export const ARRIVAL_WINDOWS = ['12 pm – 2 pm', '2 pm – 5 pm', 'After 5 pm'] as const;
+// '2 pm – 5 pm' and 'After 5 pm' are kept as saved values from older bookings.
+export const ARRIVAL_WINDOWS = ['Before 12 pm', '12 pm – 2 pm', '2 pm – 5 pm', '5 pm – 8 pm', 'After 8 pm'] as const;
+const OLD_WINDOWS = ['After 5 pm'];
 
 export type GuestInput = { fullName: string; phone: string; email: string; arrivalWindow: string; notes: string };
 export type GuestClean = { full_name: string; phone: string; email: string | null; arrivalWindow: string | null; notes: string | null };
@@ -39,7 +41,7 @@ export function validateGuest(g: GuestInput): { ok: true; value: GuestClean } | 
   const notes = g.notes.trim();
   if (notes.length > 500) errors.notes = 'Keep the note under 500 characters.';
 
-  const arrivalWindow = (ARRIVAL_WINDOWS as readonly string[]).includes(g.arrivalWindow) ? g.arrivalWindow : null;
+  const arrivalWindow = [...ARRIVAL_WINDOWS, ...OLD_WINDOWS].includes(g.arrivalWindow) ? g.arrivalWindow : null;
 
   if (Object.keys(errors).length > 0 || !phone) return { ok: false, errors };
   return { ok: true, value: { full_name, phone, email: email || null, arrivalWindow, notes: notes || null } };

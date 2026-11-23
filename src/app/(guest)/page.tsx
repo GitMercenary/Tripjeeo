@@ -109,6 +109,7 @@ export default async function Home({ searchParams }: Props) {
         </section>
       )}
       {s.problem && <div className="alert">{s.problem}</div>}
+      {s.note && <div className="alert">{s.note}</div>}
       <ul className="trust">
         <li><span aria-hidden="true">✓</span> Every stay verified by our team</li>
         <li><span aria-hidden="true">🔒</span> Secure online payment</li>
@@ -117,7 +118,10 @@ export default async function Home({ searchParams }: Props) {
 
       {areaTiles.length > 1 && (
         <section className="areas" aria-labelledby="areas-h">
-          <h2 id="areas-h">Explore by area</h2>
+          <div className="areas-head">
+            <h2 id="areas-h">Explore by area</h2>
+            <span className="swipe-hint small mute" aria-hidden="true">Swipe for more →</span>
+          </div>
           <div className="area-row">
             {areaTiles.map((t) => (
               <Link key={t.name} href={t.href} scroll={false} className={`area-tile${t.on ? ' on' : ''}`} aria-current={t.on ? 'true' : undefined}>

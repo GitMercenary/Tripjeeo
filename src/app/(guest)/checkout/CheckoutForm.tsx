@@ -1,10 +1,11 @@
 'use client';
 import { postJson } from '@/lib/postJson';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ARRIVAL_WINDOWS, checkoutErrorMessage, validateGuest, type GuestInput } from '@/lib/validate';
 import type { PaymentsMode } from '@/lib/payments';
+import { loadRazorpay } from '@/lib/razorpayClient';
 import { DemoPay } from './DemoPay';
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   checkOut: string;
   guests: number;
   totalLabel: string;
+  /** e.g. '1 pm', the resort's check-in time. */
+  checkInLabel: string;
   mode: Exclude<PaymentsMode, 'off'>;
   disabled?: boolean;
 };
@@ -29,20 +32,13 @@ type CheckoutReply = {
   error?: string;
 };
 
-type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void; on: (e: string, cb: () => void) => void };
-
-// Razorpay's script is loaded only here, only when the guest presses Pay.
-function loadRazorpay(): Promise<RazorpayCtor> {
-  const w = window as unknown as { Razorpay?: RazorpayCtor };
-  if (w.Razorpay) return Promise.resolve(w.Razorpay);
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new Error('razorpay')));
-    s.onerror = () => reject(new Error('razorpay'));
-    document.head.appendChild(s);
-  });
-}
+// What the guest typed (and their unpaid booking) survive a refresh or a trip back: kept in this tab only.
+type Draft = { f: GuestInput; pending: CheckoutReply | null; at: number };
+const HOLD_MS = 10 * 60e3;
+const readDraft = (key: string): Draft | null => {
+  try { const d = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Draft | null; return d && Date.now() - d.at < HOLD_MS ? d : null; } catch { return null; }
+};
+const saveDraft = (key: string, d: Draft) => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch { /* private mode: fine */ } };
 
 export function CheckoutForm(p: Props) {
   const router = useRouter();
@@ -53,6 +49,24 @@ export function CheckoutForm(p: Props) {
   // Demo mode: the booking is created once; a failed payment can be retried on the same booking.
   const [pending, setPending] = useState<CheckoutReply | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  const draftKey = `checkout:${p.hotelId}:${p.roomTypeId}:${p.rooms}:${p.checkIn}:${p.checkOut}:${p.guests}`;
+  const [restored, setRestored] = useState(false);
+
+  // Bring back the draft after a refresh (read after the first render so server and browser HTML match).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const d = readDraft(draftKey);
+      if (d) {
+        setF(d.f);
+        if (d.pending) setPending(d.pending);
+      }
+      setRestored(true);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [draftKey]);
+  useEffect(() => {
+    if (restored) saveDraft(draftKey, { f, pending, at: pending ? readDraft(draftKey)?.at ?? Date.now() : Date.now() });
+  }, [draftKey, f, pending, restored]);
 
   const set = (k: keyof GuestInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }));
@@ -102,7 +116,7 @@ export function CheckoutForm(p: Props) {
         name: 'Booking ' + r.code,
         prefill: { name: v.value.full_name, contact: v.value.phone, email: v.value.email ?? '' },
         // The browser only moves the guest along. The booking is confirmed by the webhook, never here.
-        handler: () => router.push(bookingUrl),
+        handler: () => { try { sessionStorage.removeItem(draftKey); } catch { /* fine */ } router.push(bookingUrl); },
         modal: { ondismiss: () => setBusy(false) },
       });
       rz.on('payment.failed', () => setProblem('The payment did not go through. You can try again; nothing was charged.'));
@@ -132,6 +146,7 @@ export function CheckoutForm(p: Props) {
         <option value="" disabled>Choose a time</option>
         {ARRIVAL_WINDOWS.map((w) => <option key={w} value={w}>{w}</option>)}
       </select>
+      <p className="small mute" style={{ marginTop: 4 }}>Check-in is from {p.checkInLabel}. Arriving earlier? We will ask the resort to keep your bags or have the room ready if they can.</p>
       {errors.arrivalWindow && <div className="err">{errors.arrivalWindow}</div>}
 
       <label htmlFor="notes">Anything the resort should know? <span className="mute">(optional)</span></label>
@@ -149,7 +164,7 @@ export function CheckoutForm(p: Props) {
       </p>
       {payOpen && pending && (
         <DemoPay code={pending.code} token={pending.token} amountLabel={p.totalLabel}
-          onPaid={() => router.push(`/booking/${encodeURIComponent(pending.code)}?t=${pending.token}`)}
+          onPaid={() => { try { sessionStorage.removeItem(draftKey); } catch { /* fine */ } router.push(`/booking/${encodeURIComponent(pending.code)}?t=${pending.token}`); }}
           onFailed={() => { setPayOpen(false); setProblem('Payment cancelled. Nothing was charged. Your rooms are held for a few minutes, so you can pay again.'); }}
           onClose={() => setPayOpen(false)} />
       )}

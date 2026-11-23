@@ -56,7 +56,8 @@ export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
             <option value="7">7 seats</option>
           </select>
           <label htmlFor="from">Pickup place</label>
-          <input id="from" placeholder="For example Hubli station" maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input id="from" placeholder="For example Hubli station" maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} aria-describedby="from-count" />
+          <p id="from-count" className="small mute" style={{ textAlign: 'right', marginTop: 2 }}>{from.length}/80</p>
           <label htmlFor="when">Pickup date and time <span className="mute">(optional)</span></label>
           <input id="when" type="datetime-local" value={when} min={pickup_.min} max={pickup_.max} onChange={(e) => setWhen(e.target.value)} />
           <p className="small mute">Between {formatDay(pickup_.min.slice(0, 10))} and {formatDay(checkOut)}.</p>

@@ -84,6 +84,7 @@ export default async function StayPage({ params, searchParams }: Props) {
         <SearchForm action={`/stay/${hotel.slug}#rooms`} in={s.in} out={s.out} guests={s.guests} />
       )}
       {s.problem && <div className="alert">{s.problem}</div>}
+      {s.note && <div className="alert">{s.note}</div>}
 
       {hotel.room_types.length === 0 && <p className="mute">No rooms are open for booking here right now.</p>}
 

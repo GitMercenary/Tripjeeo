@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isConfirmed, loadBooking } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
@@ -17,7 +18,16 @@ export default async function Receipt({ params, searchParams }: Props) {
   if (!t || !isUuid(t)) notFound();
   const res = await loadBooking(code, t);
   const b = res.data;
-  if (!b || !isConfirmed(b.status)) notFound();
+  if (!b) notFound();
+  if (!isConfirmed(b.status)) {
+    return (
+      <div className="card" style={{ maxWidth: 560 }}>
+        <h1>Receipt not ready yet</h1>
+        <p>Your receipt will be ready once the payment for booking <strong>{b.code}</strong> is confirmed.</p>
+        <p style={{ marginBottom: 0 }}><Link className="btn" href={`/booking/${encodeURIComponent(b.code)}?t=${t}`}>See your booking</Link></p>
+      </div>
+    );
+  }
 
   return (
     <div className="receipt card">

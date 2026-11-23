@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, formatRange, formatTime, isIsoDate, parseSearch, todayIST } from '../../src/lib/dates.ts';
+import { addDays, formatRange, formatTime, isIsoDate, parseSearch, pickupProblem, todayIST } from '../../src/lib/dates.ts';
 import { normalizeIndianMobile, validateGuest } from '../../src/lib/validate.ts';
 
 test('todayIST: India date even when UTC is still the day before', () => {
@@ -50,4 +50,19 @@ test('validateGuest', () => {
   const bad = validateGuest({ fullName: 'A', phone: '123', email: 'x@', arrivalWindow: '', notes: '' });
   assert.equal(bad.ok, false);
   if (!bad.ok) assert.deepEqual(Object.keys(bad.errors).sort(), ['email', 'fullName', 'phone']);
+});
+
+test('parseSearch: impossible dates and changed guest counts are explained', () => {
+  const t = '2026-11-23';
+  assert.equal(parseSearch({ in: '2027-02-30', out: '2027-03-02' }, t).problem, 'That date does not exist. Pick your dates from the calendar.');
+  assert.match(parseSearch({ guests: '50' }, t).note ?? '', /showing 30 guests/);
+  assert.match(parseSearch({ guests: '0' }, t).note ?? '', /showing 1 guest\./);
+  assert.equal(parseSearch({ guests: '4' }, t).note, undefined);
+});
+
+test('pickupProblem: only real clock times', () => {
+  const now = new Date('2026-11-23T00:00:00Z');
+  assert.equal(pickupProblem('2027-01-10T25:00', '2027-01-10', '2027-01-12', now), 'bad_time');
+  assert.equal(pickupProblem('2027-01-10T23:99', '2027-01-10', '2027-01-12', now), 'bad_time');
+  assert.equal(pickupProblem('2027-01-10T23:59', '2027-01-10', '2027-01-12', now), null);
 });

@@ -80,6 +80,8 @@ export type Search = {
   dated: boolean;
   /** Dates were given but can't be used; say why. */
   problem: string | null;
+  /** The guest count asked for was changed to fit (e.g. 50 → 30); say so. Only set when that happened. */
+  note?: string;
 };
 
 type Raw = { in?: string | string[]; out?: string | string[]; guests?: string | string[] };
@@ -87,17 +89,23 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 /** Read ?in=&out=&guests= from a URL. Never throws; bad input becomes "no dates" plus a message. */
 export function parseSearch(q: Raw, today: string = todayIST()): Search {
-  const g = Number.parseInt(first(q.guests) ?? '', 10);
+  const rawGuests = first(q.guests);
+  const g = Number.parseInt(rawGuests ?? '', 10);
   const guests = Number.isFinite(g) ? Math.min(Math.max(g, 1), MAX_GUESTS) : 2;
+  const changed = rawGuests !== undefined && rawGuests !== '' && guests !== g;
+  const extra = changed ? { note: `We can book 1 to ${MAX_GUESTS} guests online, so we are showing ${guests} ${guests === 1 ? 'guest' : 'guests'}.` } : {};
   const i = first(q.in);
   const o = first(q.out);
-  if (!i && !o) return { in: null, out: null, guests, dated: false, problem: null };
-  const none = (problem: string): Search => ({ in: isIsoDate(i) ? i : null, out: isIsoDate(o) ? o : null, guests, dated: false, problem });
+  if (!i && !o) return { in: null, out: null, guests, dated: false, problem: null, ...extra };
+  const none = (problem: string): Search => ({ in: isIsoDate(i) ? i : null, out: isIsoDate(o) ? o : null, guests, dated: false, problem, ...extra });
+  // A date that looks like one but doesn't exist (30 Feb) gets its own message.
+  const fake = (d: string | undefined) => !!d && ISO.test(d) && !isIsoDate(d);
+  if (fake(i) || fake(o)) return none('That date does not exist. Pick your dates from the calendar.');
   if (!isIsoDate(i) || !isIsoDate(o)) return none('Pick both a check-in and a check-out date.');
   if (i < today) return none('Check-in is in the past. Pick a new date.');
   if (o <= i) return none('Check-out must be after check-in.');
   if (nightsBetween(i, o) > MAX_NIGHTS) return none(`You can book up to ${MAX_NIGHTS} nights at a time.`);
-  return { in: i, out: o, guests, dated: true, problem: null };
+  return { in: i, out: o, guests, dated: true, problem: null, ...extra };
 }
 
 /** '?in=…&out=…&guests=…' to carry a search from page to page ('' when there is nothing to carry). */

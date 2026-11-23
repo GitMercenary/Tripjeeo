@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { quoteStay } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
-import { formatDay, parseSearch } from '@/lib/dates';
+import { formatDay, formatTime, parseSearch } from '@/lib/dates';
 import { checkoutErrorMessage, isUuid } from '@/lib/validate';
 import { paymentsMode } from '@/lib/payments';
 import { Row, StaySummary } from '@/components/StaySummary';
@@ -67,6 +67,7 @@ export default async function Checkout({ searchParams }: Props) {
               checkOut={quote.check_out}
               guests={Math.min(s.guests, quote.capacity)}
               totalLabel={formatPaise(quote.total_paise)}
+              checkInLabel={formatTime(quote.hotel.check_in_time)}
               mode={mode}
               disabled={tooMany}
             />

@@ -116,3 +116,13 @@ test('website_checkout: the same checkout twice returns the same unpaid booking'
   const d = await site(db);
   assert.notEqual(d.id, a.id, 'after the hold runs out, a fresh booking');
 });
+
+test('guest_payment_order: only for an unpaid booking whose hold is still running', async () => {
+  const db = await freshDb();
+  const b = await site(db);
+  const get = async () => (await asServer(db, (tx) => one(tx, 'select public.guest_payment_order($1, $2) o', [b.code, b.access_token]))).o;
+  assert.equal((await get()).total_paise, b.total_paise);
+  assert.equal(await asServer(db, (tx) => one(tx, 'select public.guest_payment_order($1, $2) o', [b.code, '00000000-0000-4000-8000-000000000000'])).then((x) => x.o), null, 'wrong token');
+  await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
+  assert.equal(await get(), null, 'hold ran out');
+});

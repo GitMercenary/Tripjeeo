@@ -446,3 +446,24 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .receipt-table th,.receipt-table td{padding:8px 0;text-align:left;border-bottom:1px solid rgb(0 0 0 / .1)}
 .receipt-table .r{text-align:right}
 @media print{header.top,.no-print{display:none!important}.receipt{box-shadow:none;border:0}}
+
+/* Finger-sized tap areas (about 40px) without changing how things look. */
+.nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+.gallery-dots{gap:0}
+.gallery-dots button{box-sizing:content-box;padding:16px 5px;background-clip:content-box}
+.wish{width:40px;height:40px}
+.map-box .leaflet-bar a,.map-box .leaflet-touch .leaflet-bar a,.leaflet-container .leaflet-bar a.leaflet-control-zoom-in,.leaflet-container .leaflet-bar a.leaflet-control-zoom-out{width:40px;height:40px;line-height:40px}
+.wrap>p.small>a,.foot a{display:inline-block;padding-block:10px}
+.pr-track{height:40px}
+.pr-track::before,.pr-fill{top:17px}
+.pr-in{height:40px}
+@media (pointer:coarse){.pr-in::-webkit-slider-thumb{width:28px;height:28px}.pr-in::-moz-range-thumb{width:24px;height:24px}}
+/* Area strip on phones: tiles snap, the edge fades, and a hint says it scrolls. */
+.area-row{scroll-snap-type:x mandatory}
+.area-tile{scroll-snap-align:start}
+.areas-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.swipe-hint{display:none}
+@media (max-width:719px){
+  .area-row{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+  .swipe-hint{display:inline}
+}

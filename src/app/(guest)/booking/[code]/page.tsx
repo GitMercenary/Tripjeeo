@@ -11,6 +11,11 @@ import { paymentsMode } from '@/lib/payments';
 import { NotConnected } from '@/components/NotConnected';
 import { Row, StaySummary } from '@/components/StaySummary';
 import { RefreshWhilePending } from './RefreshWhilePending';
+import { PayNow } from './PayNow';
+
+// '3:42 pm' in India time.
+const holdUntil = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
 
 export const metadata = { title: 'Your booking', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -32,7 +37,13 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const { code } = await params;
   const { t, sent } = await searchParams;
   if (!t || !isUuid(t)) {
-    return <div className="card"><h1>Booking {code}</h1><p>Open the link we sent you on WhatsApp to see this booking.</p></div>;
+    return (
+      <div className="card" style={{ maxWidth: 560 }}>
+        <h1>Booking not found</h1>
+        <p>This link is incomplete, or the booking number is not right. Open the full link we sent you on WhatsApp to see your booking.</p>
+        <p style={{ marginBottom: 0 }}><Link className="btn" href="/">Back to all stays</Link></p>
+      </div>
+    );
   }
   // Booking and its car/bike requests load together.
   const [res, reqRes] = await Promise.all([
@@ -62,7 +73,11 @@ export default async function BookingPage({ params, searchParams }: Props) {
         {pending && (
           b.hold_live ? (
             <>
-              <div className="alert">We’re waiting for the payment to come through. This page updates by itself.</div>
+              <div className="alert">
+                Your rooms are held{b.hold_expires_at ? ` until ${holdUntil(b.hold_expires_at)}` : ' for a few minutes'}. Complete the payment
+                to confirm the booking. If you have already paid, this page updates by itself.
+              </div>
+              {paymentsMode() !== 'off' && <PayNow code={b.code} token={t} amountLabel={formatPaise(b.total_paise)} guestName={b.guest_name} />}
               <RefreshWhilePending />
             </>
           ) : b.paid_paise > 0 ? (
