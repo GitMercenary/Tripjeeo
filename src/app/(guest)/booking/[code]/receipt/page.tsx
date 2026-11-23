@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { loadBooking } from '@/lib/catalog';
+import { isConfirmed, loadBooking } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
 import { formatDayYear } from '@/lib/dates';
 import { isUuid } from '@/lib/validate';
@@ -17,7 +17,7 @@ export default async function Receipt({ params, searchParams }: Props) {
   if (!t || !isUuid(t)) notFound();
   const res = await loadBooking(code, t);
   const b = res.data;
-  if (!b || !['confirmed', 'checked_in', 'completed'].includes(b.status)) notFound();
+  if (!b || !isConfirmed(b.status)) notFound();
 
   return (
     <div className="receipt card">

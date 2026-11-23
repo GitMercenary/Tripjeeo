@@ -4,7 +4,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient, createUserClient } from '@/lib/supabase/server';
 import { createRefund } from '@/lib/razorpay';
-import { requireEnv } from '@/lib/env';
+import { razorpayKeys } from '@/lib/payments';
 import { httpStatusFor } from '@/lib/db-errors';
 import { forbiddenOrigin, publicError, readJson, sameOrigin, staffUser } from '@/lib/http';
 import { isUuid } from '@/lib/validate';
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
   if (refund.status !== 'pending' || !refund.razorpay_payment_id) return NextResponse.json({ ok: true, refund });
 
-  const keys = { keyId: requireEnv('NEXT_PUBLIC_RAZORPAY_KEY_ID'), keySecret: requireEnv('RAZORPAY_KEY_SECRET') };
+  const keys = razorpayKeys();
   const svc = createServiceClient();
   try {
     const rp = await createRefund(keys, refund.razorpay_payment_id, refund.amount_paise, { refund_id: refund.id });

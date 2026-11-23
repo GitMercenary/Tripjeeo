@@ -16,8 +16,7 @@ import { WishButton } from '@/components/WishButton';
 import { brand } from '@/config/brand';
 import { areaInfo, mapLinkUrl } from '@/lib/areas';
 import { AreaMap } from '@/components/AreaMap';
-import { cookies } from 'next/headers';
-import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
+import { serverWishlist } from '@/lib/wishlistServer';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string }> };
 
@@ -30,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StayPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const s = parseSearch(await searchParams);
-  const wish = parseWishlist((await cookies()).get(WISH_COOKIE)?.value);
-  const res = await loadStay(slug, s.in, s.out, s.guests);
+  // The stay, the "more stays" list and the wishlist load together.
+  const [wish, res, more] = await Promise.all([serverWishlist(), loadStay(slug, s.in, s.out, s.guests), searchStays(s.in, s.out, s.guests)]);
   if (res.error) return <NotConnected error={res.error} />;
   const hotel = res.data;
   if (!hotel) notFound(); // draft / hidden / paused resorts are 404 for guests
@@ -39,7 +38,6 @@ export default async function StayPage({ params, searchParams }: Props) {
   const where = areaInfo(hotel.area);
 
   // "More stays": same area first, then the rest; free ones before sold-out; four at most.
-  const more = await searchStays(s.in, s.out, s.guests);
   const near = (more.data?.hotels ?? [])
     .filter((h) => h.slug !== hotel.slug)
     .sort((a, b) => Number(b.area === hotel.area) - Number(a.area === hotel.area) || Number(a.sold_out) - Number(b.sold_out))

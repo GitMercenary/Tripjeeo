@@ -1,4 +1,5 @@
 'use client';
+import { postJson } from '@/lib/postJson';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -33,17 +34,11 @@ export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (kind === 'car' && !from.trim()) return setError('Please tell us where we should pick you up from.');
+    if (kind === 'car' && !from.trim()) return setError(MESSAGES.bad_from);
     if (kind === 'car' && pickupProblem(when, checkIn, checkOut)) return setError(MESSAGES.bad_time);
     setBusy(true);
     try {
-      const res = await fetch('/api/booking/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, token, kind, seats, from, when, bikes, days, pickup }),
-      });
-      const r = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(r.error ?? 'failed');
+      await postJson('/api/booking/request', { code, token, kind, seats, from, when, bikes, days, pickup });
       router.push(`/booking/${encodeURIComponent(code)}?t=${token}&sent=${kind}`);
     } catch (err) {
       setError(MESSAGES[err instanceof Error ? err.message : ''] ?? 'Could not send the request. Please try again.');

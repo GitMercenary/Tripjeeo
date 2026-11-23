@@ -16,6 +16,9 @@ type NotifyData = {
   desk_phones: string[];
 };
 
+// Owner number is a setting. In demo mode a placeholder is used so the owner's messages show up in the inbox too.
+const ownerNumber = () => env('WHATSAPP_OWNER_NUMBER') ?? (stubAllowed() ? '+91 90000 00000' : undefined);
+
 const load = async (orderId: string) => (await rpc<NotifyData | null>('notify_data', { p_order_id: orderId })).data;
 
 /** Guest (WhatsApp + email) + reception + owner, at the same moment. Failures never break the payment. */
@@ -39,9 +42,7 @@ export async function notifyBookingConfirmed(orderId: string) {
   for (const phone of new Set(b.desk_phones)) {
     sends.push(sendWhatsApp({ name: 'booking_new_reception', to: phone, params: { hotel, rooms, dates, code: b.code } }, b.code));
   }
-  // Owner number is a setting. In demo mode a placeholder is used so Sadik's message shows up in the inbox too.
-  const demo = stubAllowed();
-  const owner = env('WHATSAPP_OWNER_NUMBER') ?? (demo ? '+91 90000 00000' : undefined);
+  const owner = ownerNumber();
   if (owner) {
     sends.push(sendWhatsApp({ name: 'booking_new_owner', to: owner, params: { hotel, amount: formatPaise(b.paid_paise || b.total_paise), code: b.code } }, b.code));
     if (b.car_request) {
@@ -55,8 +56,7 @@ export async function notifyBookingConfirmed(orderId: string) {
 export async function notifyRequest(code: string, req:
   | { kind: 'car'; seats: number; from: string; when: string }
   | { kind: 'bike'; bikes: number; days: number; pickup: string }) {
-  const demo = stubAllowed();
-  const owner = env('WHATSAPP_OWNER_NUMBER') ?? (demo ? '+91 90000 00000' : undefined);
+  const owner = ownerNumber();
   if (!owner) return;
   const msg = req.kind === 'car'
     ? { name: 'car_request_owner' as const, to: owner, params: { code, seats: String(req.seats), from: req.from, when: req.when } }
@@ -65,7 +65,15 @@ export async function notifyRequest(code: string, req:
 }
 
 export async function notifyNeedsAttention(orderId: string, what: string) {
-  const owner = env('WHATSAPP_OWNER_NUMBER');
+  const owner = ownerNumber();
   const b = await load(orderId);
   if (owner && b) await sendWhatsApp({ name: 'needs_attention_owner', to: owner, params: { what, code: b.code } }, b.code).catch(() => undefined);
+}
+
+/** After a payment is processed (webhook or demo pay): tell the guest and team, or flag a problem to the owner. */
+export async function notifyPaymentResult(orderId: string, result: string | null) {
+  if (result === 'confirmed') await notifyBookingConfirmed(orderId);
+  else if (result && ['amount_mismatch', 'paid_no_room', 'paid_after_cancel', 'duplicate_payment'].includes(result)) {
+    await notifyNeedsAttention(orderId, result);
+  }
 }

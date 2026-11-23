@@ -1,4 +1,4 @@
-import { env } from '@/lib/env';
+import { env, requireEnv } from '@/lib/env';
 
 /**
  * razorpay : keys are set. Real checkout; only the webhook confirms a booking.
@@ -21,6 +21,9 @@ export function paymentsMode(): PaymentsMode {
   if (env('PAYMENTS_STUB') === '1') console.error('PAYMENTS_STUB=1 is ignored outside a Vercel preview. Checkout is off.');
   return 'off';
 }
+
+/** The Razorpay key pair (throws when missing, so only call in razorpay mode). */
+export const razorpayKeys = () => ({ keyId: requireEnv('NEXT_PUBLIC_RAZORPAY_KEY_ID'), keySecret: requireEnv('RAZORPAY_KEY_SECRET') });
 
 export const stubOrderId = (code: string) => `stub_order_${code}`;
 export const stubPaymentId = (code: string) => `stub_pay_${code}`;

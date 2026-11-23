@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { quoteStay } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
-import { formatDay, formatTime, parseSearch } from '@/lib/dates';
+import { formatDay, parseSearch } from '@/lib/dates';
 import { checkoutErrorMessage, isUuid } from '@/lib/validate';
 import { paymentsMode } from '@/lib/payments';
+import { Row, StaySummary } from '@/components/StaySummary';
 import { CheckoutForm } from './CheckoutForm';
 
 export const metadata = { title: 'Checkout', robots: { index: false } };
@@ -72,32 +73,23 @@ export default async function Checkout({ searchParams }: Props) {
           )}
         </div>
 
-        <aside className="card summary">
-          <strong>{quote.hotel.name}</strong>
-          <div className="mute small" style={{ marginBottom: 10 }}>{quote.hotel.area}</div>
-          <dl>
-            <dt>Check in</dt><dd>{formatDay(quote.check_in)}, from {formatTime(quote.hotel.check_in_time)}</dd>
-            <dt>Check out</dt><dd>{formatDay(quote.check_out)}, by {formatTime(quote.hotel.check_out_time)}</dd>
-            <dt>Room</dt><dd>{line.rooms} × {line.name}</dd>
-            <dt>Guests</dt><dd>{Math.min(s.guests, quote.capacity)}</dd>
-            {line.meals && (<><dt>Meals</dt><dd>{line.meals}</dd></>)}
-          </dl>
-          <details className="small" style={{ marginTop: 10 }}>
-            <summary>Price per night</summary>
-            <dl style={{ marginTop: 6 }}>
-              {line.nightly.map((n) => (
-                <FragmentRow key={n.night} label={formatDay(n.night)} value={`${line.rooms} × ${formatPaise(n.price_paise)}`} />
-              ))}
-            </dl>
-          </details>
-          <div className="total"><span>Total</span><span>{formatPaise(quote.total_paise)}</span></div>
-          <p className="mute small" style={{ marginBottom: 0 }}>{quote.hotel.cancellation_policy}</p>
-        </aside>
+        <StaySummary hotel={quote.hotel} checkIn={quote.check_in} checkOut={quote.check_out}
+          totalLabel="Total" total={formatPaise(quote.total_paise)}
+          extra={(
+            <details className="small" style={{ marginTop: 10 }}>
+              <summary>Price per night</summary>
+              <dl style={{ marginTop: 6 }}>
+                {line.nightly.map((n) => (
+                  <Row key={n.night} label={formatDay(n.night)} value={`${line.rooms} × ${formatPaise(n.price_paise)}`} />
+                ))}
+              </dl>
+            </details>
+          )}>
+          <Row label="Room" value={`${line.rooms} × ${line.name}`} />
+          <Row label="Guests" value={Math.min(s.guests, quote.capacity)} />
+          {line.meals && <Row label="Meals" value={line.meals} />}
+        </StaySummary>
       </div>
     </>
   );
-}
-
-function FragmentRow({ label, value }: { label: string; value: string }) {
-  return (<><dt>{label}</dt><dd>{value}</dd></>);
 }

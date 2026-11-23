@@ -4,8 +4,9 @@
 import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { paymentsMode, stubOrderId, stubPaymentId } from '@/lib/payments';
-import { isUuid } from '@/lib/validate';
-import { notifyBookingConfirmed } from '@/lib/notify';
+import { isBookingCode, isUuid } from '@/lib/validate';
+import { loadBooking } from '@/lib/catalog';
+import { notifyPaymentResult } from '@/lib/notify';
 import { readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
@@ -17,11 +18,11 @@ export async function POST(req: Request) {
   const parsed = await readJson<{ code?: unknown; token?: unknown }>(req);
   if (!parsed.ok) return parsed.res;
   const body = parsed.body;
-  const code = typeof body.code === 'string' && /^[A-Z]{2}-\d{4}-\d{3,6}$/.test(body.code) ? body.code : null;
-  if (!code || !isUuid(body.token)) return NextResponse.json({ error: 'bad request' }, { status: 400 });
+  if (!isBookingCode(body.code) || !isUuid(body.token)) return NextResponse.json({ error: 'bad request' }, { status: 400 });
+  const code = body.code;
 
   // Only the person holding the booking link can "pay", and only the booked amount.
-  const b = await rpc<{ total_paise: number; status: string } | null>('guest_booking', { p_code: code, p_token: body.token });
+  const b = await loadBooking(code, body.token);
   if (b.error || !b.data) return NextResponse.json({ error: 'not found' }, { status: 404 });
   if (b.data.status !== 'pending_payment') return NextResponse.json({ ok: true, result: 'already_processed' });
 
@@ -31,6 +32,6 @@ export async function POST(req: Request) {
     p_amount_paise: b.data.total_paise,
   });
   if (r.error) return NextResponse.json({ error: 'failed' }, { status: 500 });
-  if (r.data === 'confirmed') await notifyBookingConfirmed(stubOrderId(code)); // the same step the real webhook does
+  await notifyPaymentResult(stubOrderId(code), r.data); // the same step the real webhook does
   return NextResponse.json({ ok: true, result: r.data });
 }

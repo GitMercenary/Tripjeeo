@@ -29,6 +29,9 @@ export type SheetRoom = {
 export type Sheet = { source: 'google-sheet' | 'demo-csv'; hotels: SheetHotel[]; rooms: SheetRoom[]; warnings: string[] };
 
 /** RFC 4180 CSV: quotes, "" escapes, commas and new lines inside quotes. */
+/** The note saved with a sync: which sheet rows were skipped, or null. */
+export const warningsMessage = (w: string[]) => (w.length ? `Skipped ${w.length} row(s): ${w.join(' · ')}` : null);
+
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = '', q = false;

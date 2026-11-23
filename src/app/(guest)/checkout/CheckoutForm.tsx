@@ -1,4 +1,5 @@
 'use client';
+import { postJson } from '@/lib/postJson';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -73,22 +74,16 @@ export function CheckoutForm(p: Props) {
         setBusy(false);
         return;
       }
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hotelId: p.hotelId,
-          checkIn: p.checkIn,
-          checkOut: p.checkOut,
-          items: [{ room_type_id: p.roomTypeId, rooms: p.rooms }],
-          guest: { full_name: v.value.full_name, phone: v.value.phone, email: v.value.email ?? undefined },
-          adults: p.guests,
-          arrivalWindow: v.value.arrivalWindow ?? undefined,
-          notes: v.value.notes ?? undefined,
-        }),
+      const r = await postJson<CheckoutReply>('/api/checkout', {
+        hotelId: p.hotelId,
+        checkIn: p.checkIn,
+        checkOut: p.checkOut,
+        items: [{ room_type_id: p.roomTypeId, rooms: p.rooms }],
+        guest: { full_name: v.value.full_name, phone: v.value.phone, email: v.value.email ?? undefined },
+        adults: p.guests,
+        arrivalWindow: v.value.arrivalWindow ?? undefined,
+        notes: v.value.notes ?? undefined,
       });
-      const r = (await res.json()) as CheckoutReply;
-      if (!res.ok) throw new Error(r.error ?? 'failed');
       const bookingUrl = `/booking/${encodeURIComponent(r.code)}?t=${r.token}`;
 
       if (r.mode === 'stub') {

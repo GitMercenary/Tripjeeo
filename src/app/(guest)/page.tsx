@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { brand } from '@/config/brand';
 import { searchStays } from '@/lib/catalog';
-import { cookies } from 'next/headers';
 import { StayCard } from '@/components/StayCard';
-import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
+import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
 import { SearchForm } from '@/components/SearchForm';
 import { NotConnected } from '@/components/NotConnected';
@@ -16,7 +15,7 @@ type Props = { searchParams: Promise<{ in?: string; out?: string; guests?: strin
 // Rendered per request: availability changes minute to minute. One SQL call (guest_search) per page.
 export default async function Home({ searchParams }: Props) {
   const q = await searchParams;
-  const wish = parseWishlist((await cookies()).get(WISH_COOKIE)?.value);
+  const wish = await serverWishlist();
   const s = parseSearch(q);
   const res = await searchStays(s.in, s.out, s.guests);
   const r = res.data;

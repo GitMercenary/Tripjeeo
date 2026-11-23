@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, ID, one, rejects, asUser, day } from './helpers.mjs';
+import { freshDb, ID, one, rejects, asUser, day, free } from './helpers.mjs';
 
-const free = async (db, rt, a, b) => (await one(db, 'select public.available_rooms($1,$2,$3) n', [rt, a, b])).n;
 const OP = 'bbbbbbbb-0000-4000-8000-000000000001';
 
 test('walk-in block is idempotent on client_op_id (outbox replay)', async () => {

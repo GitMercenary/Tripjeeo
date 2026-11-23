@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { loadBooking } from '@/lib/catalog';
+import { isConfirmed, loadBooking } from '@/lib/catalog';
 import { rpc } from '@/lib/db';
 import { formatPaise } from '@/lib/money';
-import { addDays, formatDay, formatDayYear, formatTime } from '@/lib/dates';
+import { addDays, formatDay } from '@/lib/dates';
 import { niceWhen } from '@/lib/messages';
 import { isUuid, safeMapsUrl } from '@/lib/validate';
 import { brand } from '@/config/brand';
 import { paymentsMode } from '@/lib/payments';
 import { NotConnected } from '@/components/NotConnected';
+import { Row, StaySummary } from '@/components/StaySummary';
 import { RefreshWhilePending } from './RefreshWhilePending';
 
 export const metadata = { title: 'Your booking', robots: { index: false } };
@@ -33,14 +34,17 @@ export default async function BookingPage({ params, searchParams }: Props) {
   if (!t || !isUuid(t)) {
     return <div className="card"><h1>Booking {code}</h1><p>Open the link we sent you on WhatsApp to see this booking.</p></div>;
   }
-  const res = await loadBooking(code, t);
+  // Booking and its car/bike requests load together.
+  const [res, reqRes] = await Promise.all([
+    loadBooking(code, t),
+    rpc<{ car: { seats: number; from: string; when?: string } | null; bike: { bikes: number; days: number } | null } | null>('guest_requests', { p_code: code, p_token: t }),
+  ]);
   if (res.error) return <NotConnected error={res.error} />;
   const b = res.data;
   if (!b) notFound();
-
-  const reqs = (await rpc<{ car: { seats: number; from: string; when?: string } | null; bike: { bikes: number; days: number } | null } | null>('guest_requests', { p_code: code, p_token: t })).data;
+  const reqs = reqRes.data;
   const st = STATUS[b.status] ?? { title: b.status, tag: 'tag-warn' };
-  const confirmed = ['confirmed', 'checked_in', 'completed'].includes(b.status);
+  const confirmed = isConfirmed(b.status);
   const pending = b.status === 'pending_payment';
   const maps = safeMapsUrl(b.hotel.maps_url);
   const wa = brand.whatsappNumber ? `https://wa.me/${brand.whatsappNumber}?text=${encodeURIComponent(`Booking ${b.code}`)}` : null;
@@ -61,6 +65,12 @@ export default async function BookingPage({ params, searchParams }: Props) {
               <div className="alert">We’re waiting for the payment to come through. This page updates by itself.</div>
               <RefreshWhilePending />
             </>
+          ) : b.paid_paise > 0 ? (
+            // Paid after the hold ran out and the rooms were taken meanwhile (owner is flagged: paid_no_room).
+            <div className="alert alert-no">
+              We received your payment, but the room was taken while the payment was going through. Our team will call
+              you on WhatsApp to move you to another room or return your money in full.
+            </div>
           ) : (
             <div className="alert alert-no">
               The 10-minute hold ran out before payment arrived, so nothing was booked. If money left your account, it will be
@@ -100,19 +110,12 @@ export default async function BookingPage({ params, searchParams }: Props) {
         </p>
       </div>
 
-      <aside className="card summary">
-        <strong>{b.hotel.name}</strong>
-        <div className="mute small" style={{ marginBottom: 10 }}>{b.hotel.area}</div>
-        <dl>
-          <dt>Check in</dt><dd>{formatDayYear(b.check_in)}, from {formatTime(b.hotel.check_in_time)}</dd>
-          <dt>Check out</dt><dd>{formatDayYear(b.check_out)}, by {formatTime(b.hotel.check_out_time)}</dd>
-          {b.items.map((i) => (<FragmentRow key={i.name} label="Room" value={`${i.rooms} × ${i.name}`} />))}
-          <dt>Guests</dt><dd>{b.adults + b.children}</dd>
-          {b.arrival_window && (<><dt>Arriving</dt><dd>{b.arrival_window}</dd></>)}
-        </dl>
-        <div className="total"><span>{confirmed ? 'Paid' : 'Total'}</span><span>{formatPaise(confirmed ? b.paid_paise : b.total_paise)}</span></div>
-        <p className="mute small" style={{ marginBottom: 0 }}>{b.hotel.cancellation_policy}</p>
-      </aside>
+      <StaySummary hotel={b.hotel} checkIn={b.check_in} checkOut={b.check_out} withYear
+        totalLabel={confirmed ? 'Paid' : 'Total'} total={formatPaise(confirmed ? b.paid_paise : b.total_paise)}>
+        {b.items.map((i) => (<Row key={i.name} label="Room" value={`${i.rooms} × ${i.name}`} />))}
+        <Row label="Guests" value={b.adults + b.children} />
+        {b.arrival_window && <Row label="Arriving" value={b.arrival_window} />}
+      </StaySummary>
     </div>
   );
 }
@@ -125,8 +128,4 @@ function RequestTile({ href, icon, title, hint, done }: { href: string; icon: st
       <span className={`tag ${done ? 'tag-ok' : ''}`}>{done ? 'Sent' : 'Ask'}</span>
     </Link>
   );
-}
-
-function FragmentRow({ label, value }: { label: string; value: string }) {
-  return (<><dt>{label}</dt><dd>{value}</dd></>);
 }

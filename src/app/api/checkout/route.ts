@@ -4,9 +4,8 @@
 import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { createOrder } from '@/lib/razorpay';
-import { requireEnv } from '@/lib/env';
 import { httpStatusFor } from '@/lib/db-errors';
-import { paymentsMode, stubOrderId } from '@/lib/payments';
+import { paymentsMode, razorpayKeys, stubOrderId } from '@/lib/payments';
 import { isIsoDate, nightsBetween, MAX_GUESTS, MAX_NIGHTS } from '@/lib/dates';
 import { isUuid, validateGuest } from '@/lib/validate';
 import { readJson } from '@/lib/http';
@@ -26,7 +25,7 @@ type Body = {
   notes?: unknown;
 };
 
-type Booking = { id: string; code: string; access_token: string; total_paise: number };
+type Booking = { id: string; code: string; access_token: string; total_paise: number; razorpay_order_id: string | null };
 
 const MAX_ROOMS_PER_BOOKING = 10;
 const MAX_PENDING_PER_PHONE = 2;
@@ -66,8 +65,11 @@ export async function POST(req: Request) {
     if (!isUuid(it?.room_type_id) || !Number.isInteger(it.rooms) || (it.rooms as number) < 1 || (it.rooms as number) > 20) return fail('invalid_rooms');
     cleanItems.push({ room_type_id: it.room_type_id, rooms: it.rooms as number });
   }
-  const adults = Number.isInteger(b.adults) ? Math.min(Math.max(b.adults as number, 1), MAX_GUESTS) : 1;
-  const children = Number.isInteger(b.children) ? Math.min(Math.max(b.children as number, 0), MAX_GUESTS) : 0;
+  // Guest counts must be real whole numbers: at least 1 adult, 0 or more children. Nothing is quietly changed.
+  const adults = b.adults === undefined ? 1 : b.adults;
+  const children = b.children === undefined ? 0 : b.children;
+  if (!Number.isInteger(adults) || (adults as number) < 1 || (adults as number) > MAX_GUESTS) return fail('bad_adults');
+  if (!Number.isInteger(children) || (children as number) < 0 || (children as number) > MAX_GUESTS) return fail('bad_children');
 
   const g = validateGuest({
     fullName: str(b.guest?.full_name),
@@ -83,11 +85,10 @@ export async function POST(req: Request) {
   const attempt = await rpc<boolean>('checkout_attempt', { p_ip: clientIp(req), p_limit: IP_LIMIT, p_window_seconds: IP_WINDOW_SECONDS });
   if (attempt.error) return fail('failed', 500);
   if (attempt.data === false) return fail('too_many_attempts', 429);
-  const pendingForPhone = await rpc<number>('live_pending_for_phone', { p_phone: g.value.phone });
-  if (pendingForPhone.error) return fail('failed', 500);
-  if ((pendingForPhone.data ?? 0) >= MAX_PENDING_PER_PHONE) return fail('too_many_pending', 429);
 
-  const created = await rpc<Booking>('create_pending_booking', {
+  // Same guest sending the same checkout again (double-click, retry) gets their own unpaid booking back.
+  // The per-phone cap is checked inside, under one lock.
+  const created = await rpc<Booking>('website_checkout', {
     p_hotel_id: b.hotelId,
     p_check_in: b.checkIn,
     p_check_out: b.checkOut,
@@ -95,31 +96,38 @@ export async function POST(req: Request) {
     p_guest: { full_name: g.value.full_name, phone: g.value.phone, email: g.value.email ?? '' },
     p_adults: adults,
     p_children: children,
-    p_source: 'website',
     p_arrival_window: g.value.arrivalWindow,
     p_notes: g.value.notes,
-    p_car_request: null,
+    p_max_pending: MAX_PENDING_PER_PHONE,
   });
   if (created.error || !created.data) {
     const code = (created.error ?? 'failed').trim();
-    return fail(code, httpStatusFor(code));
+    return fail(code, code === 'too_many_pending' ? 429 : httpStatusFor(code));
   }
   const booking = created.data;
 
   if (mode === 'stub') {
-    await rpc('attach_payment_order', { p_booking_id: booking.id, p_order_id: stubOrderId(booking.code) });
+    if (!booking.razorpay_order_id) await rpc('attach_payment_order', { p_booking_id: booking.id, p_order_id: stubOrderId(booking.code) });
     return NextResponse.json({ code: booking.code, token: booking.access_token, mode, holdMinutes: 10 });
   }
 
-  const keys = { keyId: requireEnv('NEXT_PUBLIC_RAZORPAY_KEY_ID'), keySecret: requireEnv('RAZORPAY_KEY_SECRET') };
-  const order = await createOrder(keys, booking.total_paise, booking.code, { booking_id: booking.id, code: booking.code });
-  await rpc('attach_payment_order', { p_booking_id: booking.id, p_order_id: order.id });
+  const keys = razorpayKeys();
+  // A repeat of the same checkout keeps the payment order it already has.
+  let orderId = booking.razorpay_order_id;
+  if (!orderId) {
+    const order = await createOrder(keys, booking.total_paise, booking.code, { booking_id: booking.id, code: booking.code });
+    const attached = await rpc<boolean>('attach_payment_order', { p_booking_id: booking.id, p_order_id: order.id });
+    // Two identical clicks at the very same moment: the other one attached its order first. Ask to retry,
+    // which then returns that order.
+    if (attached.error || !attached.data) return fail('try_again', 409);
+    orderId = order.id;
+  }
 
   return NextResponse.json({
     code: booking.code,
     token: booking.access_token,
     mode,
-    orderId: order.id,
+    orderId,
     amountPaise: booking.total_paise,
     keyId: keys.keyId,
     holdMinutes: 10,

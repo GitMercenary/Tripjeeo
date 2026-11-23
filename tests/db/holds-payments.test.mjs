@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, ID, one, rows, rejects, asServer, day } from './helpers.mjs';
+import { freshDb, ID, one, rows, rejects, asServer, day, free } from './helpers.mjs';
 
 const ONE_ROOM = '22222222-2222-4222-8222-0000000000ff';
 async function dbWithOneRoom() {
@@ -9,7 +9,6 @@ async function dbWithOneRoom() {
                   values ($1, $2, 'Honeymoon hut', 1, 2, 300000, 300000)`, [ONE_ROOM, ID.riverbend]);
   return db;
 }
-const free = async (db, rt, a, b) => (await one(db, 'select public.available_rooms($1,$2,$3) n', [rt, a, b])).n;
 
 test('last-room race: two holds for 1 free room → second fails', async () => {
   const db = await dbWithOneRoom();

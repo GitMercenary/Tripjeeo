@@ -81,6 +81,8 @@ export async function rejects(promise, code) {
 }
 
 export const one = async (q, sql, params) => (await q.query(sql, params)).rows[0];
+/** Free rooms of a room type for every night from a to b. */
+export const free = async (db, rt, a, b) => (await one(db, 'select public.available_rooms($1, $2, $3) as n', [rt, a, b])).n;
 export const rows = async (q, sql, params) => (await q.query(sql, params)).rows;
 
 /** A date N days from today (IST-ish), as YYYY-MM-DD. */

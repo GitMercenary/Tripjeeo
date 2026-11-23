@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, ID, one, rows, rejects, day } from './helpers.mjs';
+import { freshDb, ID, one, rows, rejects, day, free } from './helpers.mjs';
 
-const free = async (db, rt, from, to) =>
-  (await one(db, 'select public.available_rooms($1, $2, $3) as n', [rt, from, to])).n;
 
 test('seed: free = room_count − booked − blocked, per night', async () => {
   const db = await freshDb();

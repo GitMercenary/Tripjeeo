@@ -98,3 +98,21 @@ test('car/bike requests: missing or non-number values get a precise refusal', as
   assert.equal(await ask('car', { seats: 7, from: 'Hubli' }), 'ok');
   assert.equal(await ask('bike', { bikes: 2, days: 2 }), 'ok');
 });
+
+const site = (db, { name = 'Test Guest', rooms = 1, adults = 2 } = {}) => asServer(db, (tx) => one(tx,
+  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, $6, 0, null, null, 2)`,
+  [ID.riverbend, day(40), day(41), JSON.stringify([{ room_type_id: ID.riverView, rooms }]), JSON.stringify({ full_name: name, phone: PHONE }), adults]));
+
+test('website_checkout: the same checkout twice returns the same unpaid booking', async () => {
+  const db = await freshDb();
+  const a = await site(db);
+  const b = await site(db);
+  assert.equal(b.id, a.id, 'repeat gets the first booking back');
+  assert.equal(await livePending(db), 1);
+  const c = await site(db, { rooms: 2 });
+  assert.notEqual(c.id, a.id, 'a different choice is a new booking');
+  await assert.rejects(site(db, { adults: 1 }), /too_many_pending/, 'per-phone cap still applies');
+  await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
+  const d = await site(db);
+  assert.notEqual(d.id, a.id, 'after the hold runs out, a fresh booking');
+});

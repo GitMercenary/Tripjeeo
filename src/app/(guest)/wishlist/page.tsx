@@ -1,16 +1,15 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import { searchStays } from '@/lib/catalog';
 import { NotConnected } from '@/components/NotConnected';
 import { StayCard } from '@/components/StayCard';
-import { WISH_COOKIE, parseWishlist } from '@/lib/wishlist';
+import { serverWishlist } from '@/lib/wishlistServer';
 
 export const metadata: Metadata = { title: 'Your wishlist' };
 
 // Saved resorts, newest first. The list lives in a cookie on this device only.
 export default async function WishlistPage() {
-  const wish = parseWishlist((await cookies()).get(WISH_COOKIE)?.value);
+  const wish = await serverWishlist();
   const res = await searchStays(null, null, 2);
   if (res.error) return <NotConnected error={res.error} />;
   const all = res.data?.hotels ?? [];

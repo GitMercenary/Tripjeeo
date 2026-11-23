@@ -1,7 +1,7 @@
 // Car / bike request from the booking page. Needs the booking code + the secret token from the guest's link.
 import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
-import { isUuid } from '@/lib/validate';
+import { isBookingCode, isUuid } from '@/lib/validate';
 import { notifyRequest } from '@/lib/notify';
 import { readJson } from '@/lib/http';
 import { loadBooking } from '@/lib/catalog';
@@ -20,8 +20,8 @@ export async function POST(req: Request) {
   const parsed = await readJson<Body>(req);
   if (!parsed.ok) return parsed.res;
   const b = parsed.body;
-  const code = typeof b.code === 'string' && /^[A-Z]{2}-\d{4}-\d{3,6}$/.test(b.code) ? b.code : null;
-  if (!code || !isUuid(b.token) || (b.kind !== 'car' && b.kind !== 'bike')) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  if (!isBookingCode(b.code) || !isUuid(b.token) || (b.kind !== 'car' && b.kind !== 'bike')) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  const code = b.code;
 
   const details = b.kind === 'car'
     ? { seats: n(b.seats), from: s(b.from), when: s(b.when) }

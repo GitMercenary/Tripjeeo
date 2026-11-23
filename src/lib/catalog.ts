@@ -74,6 +74,9 @@ export type Quote = {
   capacity: number;
 };
 
+/** Paid bookings: the guest sees "You're booked", the receipt and the car/bike requests. */
+export const isConfirmed = (status: string) => ['confirmed', 'checked_in', 'completed'].includes(status);
+
 export type GuestBooking = {
   code: string;
   status: 'pending_payment' | 'confirmed' | 'checked_in' | 'completed' | 'cancel_requested' | 'cancelled' | 'no_show';

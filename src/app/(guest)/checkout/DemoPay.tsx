@@ -1,4 +1,5 @@
 'use client';
+import { postJson } from '@/lib/postJson';
 
 import { useEffect, useState } from 'react';
 
@@ -69,12 +70,7 @@ export function DemoPay({ code, token, amountLabel, onPaid, onFailed, onClose }:
     setState('working');
     try {
       await new Promise((r) => setTimeout(r, 1100)); // so the "processing" step is visible in a demo
-      const res = await fetch('/api/checkout/stub-pay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, token }),
-      });
-      if (!res.ok) throw new Error(((await res.json()) as { error?: string }).error ?? 'failed');
+      await postJson('/api/checkout/stub-pay', { code, token });
       onPaid();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'failed');

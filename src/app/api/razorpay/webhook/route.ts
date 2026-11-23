@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { parsePaymentEvent, verifyWebhookSignature } from '@/lib/razorpay';
 import { createServiceClient } from '@/lib/supabase/server';
 import { env } from '@/lib/env';
-import { notifyBookingConfirmed, notifyNeedsAttention } from '@/lib/notify';
+import { notifyPaymentResult } from '@/lib/notify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,9 +47,6 @@ export async function POST(req: Request) {
   }
   await db.from('payment_events').update({ result }).eq('event_id', eventId);
 
-  if (result === 'confirmed') await notifyBookingConfirmed(pay.orderId);
-  else if (['amount_mismatch', 'paid_no_room', 'paid_after_cancel', 'duplicate_payment'].includes(result as string)) {
-    await notifyNeedsAttention(pay.orderId, result as string);
-  }
+  await notifyPaymentResult(pay.orderId, result as string);
   return NextResponse.json({ ok: true, result });
 }

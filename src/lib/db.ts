@@ -37,9 +37,9 @@ async function bootLocalDb(): Promise<LocalDb> {
   await db.exec(read('supabase', 'seed.sql'));
   // Resorts + rooms come from the sheet (GOOGLE_SHEET_ID, or the demo CSVs), exactly like the admin "Sync" button.
   try {
-    const { loadSheet } = await import('@/lib/sheet');
+    const { loadSheet, warningsMessage } = await import('@/lib/sheet');
     const sheet = await loadSheet();
-    const message = sheet.warnings.length ? `Skipped ${sheet.warnings.length} row(s): ${sheet.warnings.join(' · ')}` : null;
+    const message = warningsMessage(sheet.warnings);
     await db.query('select public.sync_catalog($1, $2, $3, $4)', [JSON.stringify(sheet.hotels), JSON.stringify(sheet.rooms), sheet.source, message]);
   } catch (e) {
     console.warn('[local db] sheet sync at start failed:', e instanceof Error ? e.message : e);

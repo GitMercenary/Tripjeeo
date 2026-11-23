@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { createUserClient } from '@/lib/supabase/server';
 import { publicError, staffUser } from '@/lib/http';
+import { addDays, todayIST } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,8 @@ export async function GET() {
   if (!who.ok) return who.res;
   const db = who.db;
 
-  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 29.5 * 3600e3).toISOString().slice(0, 10);
+  const today = todayIST();
+  const tomorrow = addDays(today, 1);
   const { data, error } = await db
     .from('bookings')
     .select('id, code, status, check_in, check_out, adults, children, arrival_window, seen_by_reception_at, guests(full_name, phone), booking_items(rooms, room_type_id)')

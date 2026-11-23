@@ -27,7 +27,9 @@ export function pickupWindow(checkIn: string, checkOut: string, now: Date = new 
 
 export function pickupProblem(when: string, checkIn: string, checkOut: string, now: Date = new Date()): string | null {
   if (!when) return null;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return 'bad_time';
+  // A real date and a real clock time (00:00 to 23:59), not just the right shape.
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(when);
+  if (!m || !isIsoDate(m[1]) || Number(m[2]) > 23 || Number(m[3]) > 59) return 'bad_time';
   const w = pickupWindow(checkIn, checkOut, now);
   return when < w.min || when > w.max ? 'bad_time' : null;
 }

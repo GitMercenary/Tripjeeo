@@ -2,6 +2,8 @@
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: unknown): s is string => typeof s === 'string' && UUID.test(s);
+/** Booking codes look like 'BK-2611-1001'. */
+export const isBookingCode = (s: unknown): s is string => typeof s === 'string' && /^[A-Z]{2}-\d{4}-\d{3,6}$/.test(s);
 
 /** Indian mobile → '+91XXXXXXXXXX'. Accepts spaces, dashes, a leading 0, 91 or +91. null = not a mobile number. */
 export function normalizeIndianMobile(input: string): string | null {
@@ -59,6 +61,11 @@ export function checkoutErrorMessage(code: string | undefined): string {
     case 'invalid_room_type':
     case 'invalid_rooms':
       return 'This stay is not open for booking right now. Go back and choose another.';
+    case 'bad_adults':
+    case 'bad_children':
+      return 'The number of guests is not right. Go back and choose the guests again.';
+    case 'try_again':
+      return 'Your booking is still being set up. Press the button once more.';
     case 'too_many_rooms':
       return 'You can book up to 10 rooms online at once. For a bigger group, message us on WhatsApp.';
     case 'too_many_attempts':
