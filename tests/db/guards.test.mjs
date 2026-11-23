@@ -99,9 +99,22 @@ test('car/bike requests: missing or non-number values get a precise refusal', as
   assert.equal(await ask('bike', { bikes: 2, days: 2 }), 'ok');
 });
 
-const site = (db, { name = 'Test Guest', rooms = 1, adults = 2 } = {}) => asServer(db, (tx) => one(tx,
-  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, $6, 0, null, null, 2)`,
-  [ID.riverbend, day(40), day(41), JSON.stringify([{ room_type_id: ID.riverView, rooms }]), JSON.stringify({ full_name: name, phone: PHONE }), adults]));
+const site = (db, { name = 'Test Guest', rooms = 1, adults = 2, phone = PHONE, ip = '203.0.113.5', maxRooms = 10 } = {}) => asServer(db, (tx) => one(tx,
+  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, $6, 0, null, null, 2, $7, $8)`,
+  [ID.riverbend, day(40), day(41), JSON.stringify([{ room_type_id: ID.riverView, rooms }]), JSON.stringify({ full_name: name, phone }), adults, ip, maxRooms]));
+
+test('website_checkout: one visitor cannot hold more rooms than the cap, even with made-up phone numbers', async () => {
+  const db = await freshDb();
+  await site(db, { rooms: 3, phone: '+919800000001', maxRooms: 5 });
+  await site(db, { rooms: 2, phone: '+919800000002', maxRooms: 5 });
+  await assert.rejects(site(db, { rooms: 1, phone: '+919800000003', maxRooms: 5 }), /too_many_pending/, 'over the per-visitor cap');
+  const other = await site(db, { rooms: 2, phone: '+919800000004', ip: '198.51.100.9', maxRooms: 5 });
+  assert.ok(other.id, 'another visitor is not affected');
+  const stored = await one(db, 'select checkout_ip_hash from public.bookings where id = $1', [other.id]);
+  assert.ok(stored.checkout_ip_hash && !stored.checkout_ip_hash.includes('198.51'), 'address stored only as a hash');
+  await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
+  await site(db, { rooms: 5, phone: '+919800000005', maxRooms: 5 });
+});
 
 test('website_checkout: the same checkout twice returns the same unpaid booking', async () => {
   const db = await freshDb();

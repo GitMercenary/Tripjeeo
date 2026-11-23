@@ -30,6 +30,9 @@ type Booking = { id: string; code: string; access_token: string; total_paise: nu
 const MAX_ROOMS_PER_BOOKING = 10;
 const MAX_PENDING_PER_PHONE = 2;
 const IP_LIMIT = 8; // checkouts per visitor per 10 minutes
+// Rooms one visitor can hold unpaid at the same time (phones aren't verified, so the per-phone cap alone
+// can be dodged with made-up numbers). Same as one full booking.
+const MAX_HELD_ROOMS_PER_IP = MAX_ROOMS_PER_BOOKING;
 const IP_WINDOW_SECONDS = 10 * 60;
 
 // The visitor's address as reported by the hosting platform, never a value the browser can set itself.
@@ -52,7 +55,7 @@ export async function POST(req: Request) {
   const parsed = await readJson<Body>(req);
   if (!parsed.ok) return parsed.res;
   const b = parsed.body;
-  // Rate limits: checkout_attempt (per visitor) and live_pending_for_phone (per phone), both in the database.
+  // Rate limits: checkout_attempt (per visitor), live_pending_for_phone (per phone) and held rooms per visitor, all in the database.
 
   // Shape checks here; every business rule (live hotel, free rooms, capacity, price) is enforced in SQL.
   if (!isUuid(b.hotelId)) return fail('hotel_not_found');
@@ -82,7 +85,8 @@ export async function POST(req: Request) {
 
   // Anti-abuse: unpaid checkouts hold rooms for 10 minutes, so cap how much one visitor / one phone can hold.
   if (cleanItems.reduce((n, it) => n + it.rooms, 0) > MAX_ROOMS_PER_BOOKING) return fail('too_many_rooms');
-  const attempt = await rpc<boolean>('checkout_attempt', { p_ip: clientIp(req), p_limit: IP_LIMIT, p_window_seconds: IP_WINDOW_SECONDS });
+  const ip = clientIp(req);
+  const attempt = await rpc<boolean>('checkout_attempt', { p_ip: ip, p_limit: IP_LIMIT, p_window_seconds: IP_WINDOW_SECONDS });
   if (attempt.error) return fail('failed', 500);
   if (attempt.data === false) return fail('too_many_attempts', 429);
 
@@ -99,6 +103,8 @@ export async function POST(req: Request) {
     p_arrival_window: g.value.arrivalWindow,
     p_notes: g.value.notes,
     p_max_pending: MAX_PENDING_PER_PHONE,
+    p_ip: ip,
+    p_max_rooms_per_ip: MAX_HELD_ROOMS_PER_IP,
   });
   if (created.error || !created.data) {
     const code = (created.error ?? 'failed').trim();
