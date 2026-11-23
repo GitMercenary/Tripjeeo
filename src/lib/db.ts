@@ -55,6 +55,21 @@ const localDb = () => (g.__localDb ??= bootLocalDb());
 
 const NAME = /^[a-z_][a-z0-9_]*$/;
 
+// Local only: which arguments of a SQL function are Postgres arrays (text[] etc.), looked up once per function.
+const arrayCache = new Map<string, Promise<Set<string>>>();
+function arrayArgs(db: LocalDb, fn: string): Promise<Set<string>> {
+  let hit = arrayCache.get(fn);
+  if (!hit) {
+    hit = db.query(`select a.name from pg_proc p join pg_namespace s on s.oid = p.pronamespace,
+                      unnest(p.proargnames, p.proargtypes::oid[]) as a(name, typ)
+                     join pg_type t on t.oid = a.typ
+                    where s.nspname = 'public' and p.proname = $1 and t.typcategory = 'A'`, [fn])
+      .then((r) => new Set(r.rows.map((x) => String(x.name))));
+    arrayCache.set(fn, hit);
+  }
+  return hit;
+}
+
 /** Call public.<fn>(named args). Business-rule failures come back as `error` = the SQL code (e.g. 'not_available'). */
 export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<RpcResult<T>> {
   const mode = dbMode();
@@ -70,9 +85,11 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
   const sql = `select to_jsonb(public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')})) as r`;
   try {
     const db = await localDb();
-    // Objects/arrays go to jsonb parameters as JSON text (Supabase does this itself).
+    // Objects/arrays go to jsonb parameters as JSON text (Supabase does this itself); a text[] parameter gets the array.
+    const arrays = await arrayArgs(db, fn);
     const values = names.map((n) => {
       const v = args[n];
+      if (Array.isArray(v) && arrays.has(n)) return v;
       return v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
     });
     const { rows } = await db.query(sql, values);

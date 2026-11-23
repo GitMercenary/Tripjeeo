@@ -1,12 +1,13 @@
 // TEST-ONLY payment for dev and preview drafts (no Razorpay keys). Calls the SAME SQL function the Razorpay
 // webhook calls, so holds, price checks and "paid but room gone" behave exactly as in real life.
 // Refuses to run whenever Razorpay keys are present (see paymentsMode).
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { paymentsMode, stubOrderId, stubPaymentId } from '@/lib/payments';
 import { isBookingCode, isUuid } from '@/lib/validate';
 import { loadBooking } from '@/lib/catalog';
 import { notifyPaymentResult } from '@/lib/notify';
+import { writeOnlineBookings } from '@/lib/sheetWrite';
 import { readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
@@ -33,5 +34,6 @@ export async function POST(req: Request) {
   });
   if (r.error) return NextResponse.json({ error: 'failed' }, { status: 500 });
   await notifyPaymentResult(stubOrderId(code), r.data); // the same step the real webhook does
+  if (r.data === 'confirmed') after(() => writeOnlineBookings());
   return NextResponse.json({ ok: true, result: r.data });
 }

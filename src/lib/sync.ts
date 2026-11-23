@@ -2,6 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db';
 import { loadSheet, warningsMessage } from '@/lib/sheet';
 import { loadAvailability } from '@/lib/availability';
+import { sheetWriteProblems, writeOnlineBookings } from '@/lib/sheetWrite';
 
 export type SyncRun = { ok: boolean; at: string; source: string | null; hotels: number; rooms: number; hidden: number; message: string | null };
 export type SyncStatus = { last: SyncRun | null; last_ok: SyncRun | null };
@@ -20,8 +21,10 @@ export async function runSync(): Promise<{ ok: true; run: SyncRun } | { ok: fals
       throw new Error('Nothing was changed. ' + clash.data.map((c) => `${c.resort}, ${c.room}: the sheet says ${c.sheet} rooms but ${c.booked} are already booked on ${c.night}`).join(' · ') + '. Fix the room count in the sheet and sync again.');
     }
     // Rooms the hotels marked as taken in their own month sheets (walk-ins, agents, maintenance).
+    // First write the online bookings still owed to the hotels' sheets (retries what failed before).
+    await writeOnlineBookings(50);
     const avail = await loadAvailability(sheet);
-    const message = warningsMessage([...sheet.warnings, ...avail.warnings]);
+    const message = warningsMessage([...sheet.warnings, ...avail.warnings, ...(await sheetWriteProblems())]);
     const res = await rpc<SyncRun>('sync_all', {
       p_hotels: sheet.hotels, p_rooms: sheet.rooms, p_taken: avail.taken, p_replace: avail.replace, p_sheets: avail.sheets,
       p_source: sheet.source, p_message: message,

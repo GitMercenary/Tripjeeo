@@ -1,11 +1,12 @@
 // Razorpay → our server. The ONLY path that confirms a paid booking (the guest's browser is never trusted).
 // 1. Verify HMAC-SHA256 of the raw body. 2. Log the event. 3. confirm_booking_payment() — idempotent in SQL,
 // so Razorpay retries and duplicate events are harmless. 4. Notify on the single 'confirmed' transition.
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { parsePaymentEvent, verifyWebhookSignature } from '@/lib/razorpay';
 import { createServiceClient } from '@/lib/supabase/server';
 import { env } from '@/lib/env';
 import { notifyPaymentResult } from '@/lib/notify';
+import { writeOnlineBookings } from '@/lib/sheetWrite';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,5 +49,6 @@ export async function POST(req: Request) {
   await db.from('payment_events').update({ result }).eq('event_id', eventId);
 
   await notifyPaymentResult(pay.orderId, result as string);
+  if (result === 'confirmed') after(() => writeOnlineBookings()); // into the hotel's sheet, after Razorpay has its answer
   return NextResponse.json({ ok: true, result });
 }

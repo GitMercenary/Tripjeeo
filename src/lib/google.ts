@@ -63,9 +63,12 @@ export async function accessToken(key: GoogleKey, f: Fetch = fetch): Promise<str
 }
 
 /** Calls the Sheets API and turns Google's errors into sentences for the admin page. */
-async function call<T>(url: string, token: string, key: GoogleKey, f: Fetch): Promise<T> {
+async function call<T>(url: string, token: string, key: GoogleKey, f: Fetch, body?: unknown): Promise<T> {
   let res: Response;
-  try { res = await f(url, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }
+  const init: RequestInit = body === undefined
+    ? { headers: { authorization: `Bearer ${token}` } }
+    : { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) };
+  try { res = await f(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }
   catch { throw new GoogleError('Could not reach Google Sheets: try again in a minute'); }
   if (res.status === 403) throw new GoogleError(`the sheet is not shared with ${key.client_email} (Share → add that email as Editor)`);
   if (res.status === 404) throw new GoogleError('the sheet link is wrong or the sheet was deleted');
@@ -76,9 +79,56 @@ async function call<T>(url: string, token: string, key: GoogleKey, f: Fetch): Pr
 
 /** Tab names in a spreadsheet. */
 export async function tabNames(id: string, key: GoogleKey, f: Fetch = fetch): Promise<string[]> {
+  return (await tabInfo(id, key, f)).map((t) => t.name);
+}
+
+/** Tab names with Google's tab number (needed to delete rows or add a tab). */
+export async function tabInfo(id: string, key: GoogleKey, f: Fetch = fetch): Promise<{ name: string; tabId: number }[]> {
   const token = await accessToken(key, f);
-  const j = await call<{ sheets?: { properties?: { title?: string } }[] }>(`${API}/${encodeURIComponent(id)}?fields=sheets.properties.title`, token, key, f);
-  return (j.sheets ?? []).map((s) => s.properties?.title ?? '').filter(Boolean);
+  const j = await call<{ sheets?: { properties?: { title?: string; sheetId?: number } }[] }>(
+    `${API}/${encodeURIComponent(id)}?fields=sheets.properties(title,sheetId)`, token, key, f);
+  return (j.sheets ?? []).map((s) => ({ name: s.properties?.title ?? '', tabId: s.properties?.sheetId ?? 0 })).filter((t) => t.name);
+}
+
+/** 'Tab name'!E7 for row and column numbers counted from 0. */
+export function cellRef(tab: string, row: number, col: number): string {
+  let c = '', n = col + 1;
+  while (n > 0) { const r = (n - 1) % 26; c = String.fromCharCode(65 + r) + c; n = Math.floor((n - 1) / 26); }
+  return `${quoteTab(tab)}!${c}${row + 1}`;
+}
+const quoteTab = (n: string) => `'${n.replace(/'/g, "''")}'`;
+
+/** Writes text into single boxes, exactly as given (RAW: nothing is turned into a formula). */
+export async function writeCells(id: string, cells: { ref: string; value: string }[], key: GoogleKey, f: Fetch = fetch): Promise<void> {
+  if (!cells.length) return;
+  const token = await accessToken(key, f);
+  await call(`${API}/${encodeURIComponent(id)}/values:batchUpdate`, token, key, f,
+    { valueInputOption: 'RAW', data: cells.map((c) => ({ range: c.ref, values: [[c.value]] })) });
+}
+
+/** Empties boxes (their colours and borders stay). */
+export async function clearCells(id: string, refs: string[], key: GoogleKey, f: Fetch = fetch): Promise<void> {
+  if (!refs.length) return;
+  const token = await accessToken(key, f);
+  await call(`${API}/${encodeURIComponent(id)}/values:batchClear`, token, key, f, { ranges: refs });
+}
+
+/**
+ * Adds rows at the bottom of a tab. Dates and numbers are read like typed values (so they look like dates);
+ * every text must already start with ' so a guest name can never become a formula (see asText).
+ */
+export async function appendRows(id: string, tab: string, rows: (string | number)[][], key: GoogleKey, f: Fetch = fetch): Promise<void> {
+  if (!rows.length) return;
+  const token = await accessToken(key, f);
+  const q = new URLSearchParams({ valueInputOption: 'USER_ENTERED', insertDataOption: 'INSERT_ROWS' });
+  await call(`${API}/${encodeURIComponent(id)}/values/${encodeURIComponent(`${quoteTab(tab)}!A1`)}:append?${q}`, token, key, f, { values: rows });
+}
+
+/** Changes to the spreadsheet itself (add a tab, delete rows). */
+export async function updateSheet(id: string, requests: unknown[], key: GoogleKey, f: Fetch = fetch): Promise<void> {
+  if (!requests.length) return;
+  const token = await accessToken(key, f);
+  await call(`${API}/${encodeURIComponent(id)}:batchUpdate`, token, key, f, { requests });
 }
 
 /**

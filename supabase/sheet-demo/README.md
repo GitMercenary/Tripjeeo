@@ -44,3 +44,13 @@ The hotel sheets stay private. The website reads them as a Google "robot" (servi
 - Only month tabs ("December 2026") for this month and the next 12 are read, by their exact names. Other tabs are never read.
 - If one hotel's sheet can't be read (not shared, wrong link, Google down), that hotel keeps its last counts, the admin
   says why, and the other hotels still sync.
+
+### Online bookings written into the hotel's sheet
+- Paid online: the website writes `ONLINE · <code> · <guest> · <n> guests` in free boxes of the month tabs (the same room
+  for the whole stay when it can), and one line per room in the **Bookings** tab.
+- Cancelled: those boxes are cleared (even if the hotel moved them to another room) and the line moves to **Cancellations**.
+  A missing Bookings / Cancellations tab is added.
+- This happens a few seconds after the payment or cancel, and again on every **Sync now**, which retries anything that
+  failed (sheet not shared as Editor, month tab missing, sheet full on a night). The admin lists what is still owed.
+- Writing twice never writes twice: the website first looks for the booking code in the sheet.
+- Only hotels with an `availability_sheet` link. No key in Vercel = nothing is written yet; it is written once the key is set.

@@ -1,13 +1,14 @@
 // Owner-only cancel + refund. Order matters:
 // 1. cancel_booking() as the OWNER (user session → SQL checks role + reason, writes refund row + audit).
 // 2. Razorpay refund API with the server key. 3. mark_refund_processed().
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createServiceClient, createUserClient } from '@/lib/supabase/server';
 import { createRefund } from '@/lib/razorpay';
 import { razorpayKeys } from '@/lib/payments';
 import { httpStatusFor } from '@/lib/db-errors';
 import { forbiddenOrigin, publicError, readJson, sameOrigin, staffUser } from '@/lib/http';
 import { isUuid } from '@/lib/validate';
+import { writeOnlineBookings } from '@/lib/sheetWrite';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
     })
     .single<{ id: string; amount_paise: number; razorpay_payment_id: string | null; status: string }>();
   if (error || !refund) return NextResponse.json({ error: publicError(error?.message, 'refund') }, { status: httpStatusFor(error?.message) });
+  after(() => writeOnlineBookings()); // clear the boxes in the hotel's sheet
 
   if (refund.status !== 'pending' || !refund.razorpay_payment_id) return NextResponse.json({ ok: true, refund });
 

@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { parseKey, signedJwt, accessToken, tabNames, readTabs, clearTokenCache, GoogleError } from '../../src/lib/google.ts';
+import { parseKey, signedJwt, tabNames, readTabs, clearTokenCache, GoogleError } from '../../src/lib/google.ts';
 
 // A throwaway key made for the test. No real Google account is used; "Google" below is a fake fetch.
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
