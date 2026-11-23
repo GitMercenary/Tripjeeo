@@ -35,3 +35,12 @@ Template: `Availability-template.xlsx` (made-up data; it has a "How to use" tab 
 - If the sheet and online bookings together need more rooms than the hotel has, the admin shows "Overbooked: …".
 - Only the counts reach the website. Guest names stay in the sheet.
 - Local demo: the same months as CSV in `availability/<resort slug>/<Month Year>.csv`.
+
+### Reading the hotels' Google Sheets (private)
+The hotel sheets stay private. The website reads them as a Google "robot" (service account):
+1. The robot key (.json file) goes into `GOOGLE_SERVICE_ACCOUNT_KEY` in Vercel, the whole file as one value. Never commit it.
+2. Each hotel: its sheet → Share → add the robot email (`client_email` in the key) as **Editor**.
+3. Paste the hotel's sheet link in the Resorts tab, column `availability_sheet`, then **Sync now**.
+- Only month tabs ("December 2026") for this month and the next 12 are read, by their exact names. Other tabs are never read.
+- If one hotel's sheet can't be read (not shared, wrong link, Google down), that hotel keeps its last counts, the admin
+  says why, and the other hotels still sync.
