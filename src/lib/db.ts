@@ -38,9 +38,12 @@ async function bootLocalDb(): Promise<LocalDb> {
   // Resorts + rooms come from the sheet (GOOGLE_SHEET_ID, or the demo CSVs), exactly like the admin "Sync" button.
   try {
     const { loadSheet, warningsMessage } = await import('@/lib/sheet');
+    const { loadAvailability } = await import('@/lib/availability');
     const sheet = await loadSheet();
-    const message = warningsMessage(sheet.warnings);
-    await db.query('select public.sync_catalog($1, $2, $3, $4)', [JSON.stringify(sheet.hotels), JSON.stringify(sheet.rooms), sheet.source, message]);
+    const avail = await loadAvailability(sheet);
+    const message = warningsMessage([...sheet.warnings, ...avail.warnings]);
+    await db.query('select public.sync_all($1, $2, $3, $4, $5, $6, $7)', [JSON.stringify(sheet.hotels), JSON.stringify(sheet.rooms),
+      JSON.stringify(avail.taken), avail.replace, JSON.stringify(avail.sheets), sheet.source, message]);
   } catch (e) {
     console.warn('[local db] sheet sync at start failed:', e instanceof Error ? e.message : e);
   }

@@ -13,7 +13,8 @@ Made-up resorts only. Never put guest names, phones or bookings in the sheet.
 ## Columns
 **Resorts**: `slug` (web address, e.g. `hornbill-river-resort`; made from the name if empty), `name`, `status` (live / hidden / draft / paused),
 `area`, `address`, `description`, `lat`, `lng`, `check_in`, `check_out` (HH:MM), `amenities` (separated by `;`),
-`cancellation_policy`, `house_rules`, `photos` (links separated by `|`; empty keeps the current photos), `commission_pct`.
+`cancellation_policy`, `house_rules`, `photos` (links separated by `|`; empty keeps the current photos), `commission_pct`,
+`availability_sheet` (link to the hotel's own availability sheet; empty = the hotel keeps no sheet).
 
 **Rooms**: `resort` (slug or name), `room`, `description`, `rooms` (how many), `max_guests`, `weekday_price`, `weekend_price`,
 `extra_adult` (₹ per night), `meals`, `photos`, `sort`, `active` (yes / no).
@@ -22,3 +23,15 @@ Made-up resorts only. Never put guest names, phones or bookings in the sheet.
 - Adds new resorts / rooms and updates changed ones, all in one go (if anything fails, nothing changes).
 - A resort removed from the sheet is **hidden**, a room removed is **switched off**. Nothing is deleted, so bookings stay safe.
 - Bad rows are skipped and listed in the admin.
+
+## Hotel availability sheets
+Each hotel keeps its own sheet: one tab per month ("December 2026"), one row per room, one column per night.
+Template: `Availability-template.xlsx` (made-up data; it has a "How to use" tab for the hotel).
+- Any text in a box = that room is taken that night (walk-in, agent, maintenance…). Empty = free.
+- Row names are the room names from the Rooms tab plus a number: `Deluxe room 1`, `Deluxe room 2`…
+- Boxes starting with `ONLINE` are online bookings the website wrote; Sync never counts them twice.
+- Sync reads this month and the next 12, and guests see fewer free rooms on those nights. Each Sync replaces the counts,
+  so clearing a box frees the room again.
+- If the sheet and online bookings together need more rooms than the hotel has, the admin shows "Overbooked: …".
+- Only the counts reach the website. Guest names stay in the sheet.
+- Local demo: the same months as CSV in `availability/<resort slug>/<Month Year>.csv`.

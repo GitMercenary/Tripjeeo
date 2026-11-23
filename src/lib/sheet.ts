@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 /**
  * The owner's Google Sheet = the resort catalog. Two tabs:
  *   Resorts: slug, name, status, area, address, description, lat, lng, check_in, check_out, amenities,
- *            cancellation_policy, house_rules, photos, commission_pct
+ *            cancellation_policy, house_rules, photos, commission_pct, availability_sheet (link to the hotel's month grid)
  *   Rooms:   resort, room, description, rooms, max_guests, weekday_price, weekend_price, extra_adult,
  *            meals, photos, sort, active
  * Prices in rupees. Lists (amenities, photos) separated by ";" / "|" or new lines.
@@ -20,6 +20,7 @@ export type SheetHotel = {
   slug: string; name: string; status: string; area: string | null; address: string | null; description: string | null;
   lat: number | null; lng: number | null; check_in_time: string | null; check_out_time: string | null; amenities: string[];
   cancellation_policy: string | null; house_rules: string | null; photos: SheetPhoto[]; commission_pct: number | null;
+  availability_sheet: string | null;
 };
 export type SheetRoom = {
   hotel_slug: string; name: string; description: string | null; room_count: number; max_guests: number | null;
@@ -29,8 +30,8 @@ export type SheetRoom = {
 export type Sheet = { source: 'google-sheet' | 'demo-csv'; hotels: SheetHotel[]; rooms: SheetRoom[]; warnings: string[] };
 
 /** RFC 4180 CSV: quotes, "" escapes, commas and new lines inside quotes. */
-/** The note saved with a sync: which sheet rows were skipped, or null. */
-export const warningsMessage = (w: string[]) => (w.length ? `Skipped ${w.length} row(s): ${w.join(' · ')}` : null);
+/** The note saved with a sync: what to check in the sheets (skipped rows, unclear boxes), or null. */
+export const warningsMessage = (w: string[]) => (w.length ? `Please check the sheet (${w.length}): ${w.join(' · ')}` : null);
 
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -72,6 +73,12 @@ const yes = (v: string | undefined) => !/^(no|n|false|0|off)$/i.test(v ?? '');
 const photoList = (v: string | undefined, alt: string) =>
   list(v).filter((u) => /^https:\/\//.test(u) || /^\/[\w\-./]+$/.test(u)).map((url) => ({ url, alt }));
 const STATUS = ['live', 'hidden', 'draft', 'paused'];
+/** A Google Sheet link (or its bare id) → the id. Anything else → null. */
+export function sheetId(v: string | undefined | null): string | null {
+  const s = (v ?? '').trim();
+  const m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(s) ?? /^([\w-]{20,})$/.exec(s);
+  return m ? m[1] : null;
+}
 
 /** Turns the two tabs into rows for sync_catalog(). Bad rows are skipped with a warning; nothing is guessed. */
 export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['source']): Sheet {
@@ -92,8 +99,9 @@ export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['s
       slug, name: r.name, status, area: text(r.area), address: text(r.address), description: text(r.description),
       lat, lng, check_in_time: time(r.check_in), check_out_time: time(r.check_out), amenities: list(r.amenities),
       cancellation_policy: text(r.cancellation_policy), house_rules: text(r.house_rules),
-      photos: photoList(r.photos, r.name), commission_pct: commission,
+      photos: photoList(r.photos, r.name), commission_pct: commission, availability_sheet: sheetId(r.availability_sheet),
     });
+    if (r.availability_sheet && !sheetId(r.availability_sheet)) warnings.push(`${line}: availability_sheet must be the link to a Google Sheet`);
   });
 
   const rooms: SheetRoom[] = [];

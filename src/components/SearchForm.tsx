@@ -27,11 +27,17 @@ export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact
       )}
       <div>
         <label htmlFor="in">Check in</label>
-        <input id="in" type="date" name="in" min={today} max={addDays(today, 365)} defaultValue={checkIn ?? ''} required />
+        <span className="date">
+          <input id="in" type="date" name="in" min={today} max={addDays(today, 365)} defaultValue={checkIn ?? ''} required />
+          <span className="date-ph" aria-hidden="true">Add date</span>
+        </span>
       </div>
       <div>
         <label htmlFor="out">Check out</label>
-        <input id="out" type="date" name="out" min={addDays(today, 1)} max={addDays(today, 366)} defaultValue={checkOut ?? ''} required />
+        <span className="date">
+          <input id="out" type="date" name="out" min={addDays(today, 1)} max={addDays(today, 366)} defaultValue={checkOut ?? ''} required />
+          <span className="date-ph" aria-hidden="true">Add date</span>
+        </span>
       </div>
       <div className="f-guests">
         <label id="guests-l" htmlFor="guests">Guests</label>

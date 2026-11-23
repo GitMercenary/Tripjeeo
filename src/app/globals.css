@@ -46,6 +46,16 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .search button{grid-column:1/-1}
 .search label{margin:0 0 4px}
 .search .f-dest{grid-column:1/-1}
+/* Phones show an empty date box with no hint, so add "Add date" + a calendar icon while it is empty (required + empty = :invalid).
+   Desktop browsers already show dd-mm-yyyy, so this is for touch screens only. Taps go through to the real date box. */
+.date{position:relative;display:block}
+.date-ph{display:none}
+@media (pointer:coarse){
+  .date-ph{position:absolute;left:13px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;color:var(--mute);pointer-events:none}
+  .date-ph::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6f66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat center/contain}
+  .date input:invalid:not(:focus)::-webkit-datetime-edit{color:transparent}
+  .date input:valid + .date-ph,.date input:focus + .date-ph{display:none}
+}
 /* Styled dropdown (Destination, Guests). Opens with a short fade + slide; respects reduced motion. */
 .dd{position:relative}
 .dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
