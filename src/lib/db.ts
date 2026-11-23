@@ -53,6 +53,12 @@ async function bootLocalDb(): Promise<LocalDb> {
 // One database per dev server; survives hot reloads.
 const localDb = () => (g.__localDb ??= bootLocalDb());
 
+/** Local demo only: a read query on the in-process database (the admin pages use RLS-checked Supabase reads instead). */
+export async function localQuery<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  if (dbMode() !== 'local') throw new Error('localQuery is for the local demo only');
+  return (await (await localDb()).query(sql, params)).rows as T[];
+}
+
 const NAME = /^[a-z_][a-z0-9_]*$/;
 
 // Local only: which arguments of a SQL function are Postgres arrays (text[] etc.), looked up once per function.

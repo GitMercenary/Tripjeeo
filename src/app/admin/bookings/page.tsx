@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { isOwner } from '@/lib/adminAuth';
+import { cleanFilter, listBookings, listHotels, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
+import { formatPaise } from '@/lib/money';
+
+export const metadata = { title: 'Bookings' };
+export const dynamic = 'force-dynamic';
+
+const STATUS_TEXT: Record<string, string> = {
+  pending_payment: 'Not paid yet', confirmed: 'Confirmed', checked_in: 'Checked in', completed: 'Stayed',
+  cancel_requested: 'Wants to cancel', cancelled: 'Cancelled', no_show: 'No show',
+};
+const STATUS_TAG: Record<string, string> = {
+  pending_payment: 'tag-warn', confirmed: 'tag-ok', checked_in: 'tag-ok', completed: 'tag-ok',
+  cancel_requested: 'tag-warn', cancelled: 'tag-no', no_show: 'tag-no',
+};
+
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const nights = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+function Paid({ b }: { b: AdminBooking }) {
+  const refunded = b.refunds.filter((r) => r.kind !== 'none').reduce((s, r) => s + r.amount_paise, 0);
+  if (b.paid_paise <= 0) return <span className="tag tag-warn">Not paid</span>;
+  return (
+    <>
+      <span className={`tag ${b.paid_paise >= b.total_paise ? 'tag-ok' : 'tag-warn'}`}>
+        {b.paid_paise >= b.total_paise ? 'Paid' : 'Part paid'} {formatPaise(b.paid_paise)}
+      </span>
+      {refunded > 0 && <div className="small mute">Refund {formatPaise(refunded)}{b.refunds.some((r) => r.status === 'pending') ? ' (pending)' : ''}</div>}
+    </>
+  );
+}
+
+export default async function Bookings({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!(await isOwner())) redirect('/admin/login?why=no-access');
+  const f = cleanFilter(await searchParams);
+  const [hotels, list] = await Promise.all([listHotels(), listBookings(f)]);
+  const filtered = !!(f.hotel || f.from || f.to || f.status);
+
+  return (
+    <>
+      <p className="small"><Link href="/admin">← Overview</Link></p>
+      <h1>Bookings</h1>
+
+      <form className="card admin-filters" method="get">
+        <label>Hotel
+          <select name="hotel" defaultValue={f.hotel ?? ''}>
+            <option value="">All hotels</option>
+            {hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>
+        </label>
+        <label>Staying from<input type="date" name="from" defaultValue={f.from ?? ''} /></label>
+        <label>to<input type="date" name="to" defaultValue={f.to ?? ''} /></label>
+        <label>Status
+          <select name="status" defaultValue={f.status ?? ''}>
+            <option value="">All</option>
+            {STATUSES.map((s) => <option key={s} value={s}>{STATUS_TEXT[s]}</option>)}
+          </select>
+        </label>
+        <div className="row-btns">
+          <button className="btn" type="submit">Show</button>
+          {filtered && <Link className="btn btn-ghost" href="/admin/bookings">Clear</Link>}
+        </div>
+      </form>
+
+      {list.error && <div className="card"><strong>{list.error}</strong></div>}
+      {!list.error && !list.rows.length && <div className="card mute">{filtered ? 'No bookings match these filters.' : 'No bookings yet.'}</div>}
+
+      {list.rows.length > 0 && (
+        <>
+          <p className="small mute">
+            {list.more ? `Showing the newest ${LIMIT}. Use the filters to find older ones.` : `${list.rows.length} booking${list.rows.length === 1 ? '' : 's'}`}
+          </p>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr><th>Booking</th><th>Guest</th><th>Hotel</th><th>Stay</th><th>Rooms</th><th>Amount</th><th>Paid</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {list.rows.map((b) => (
+                  <tr key={b.id}>
+                    <td><strong>{b.code}</strong><div className="small mute">{b.source === 'website' ? 'Online' : b.source.replace('_', '-')}</div></td>
+                    <td>{b.guest}<div className="small mute">{b.phone}</div></td>
+                    <td>{b.hotel}</td>
+                    <td>{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
+                    <td>{b.rooms.map((r) => <div key={r.name}>{r.rooms} × {r.name}</div>)}</td>
+                    <td>{formatPaise(b.total_paise)}</td>
+                    <td><Paid b={b} /></td>
+                    <td>
+                      <span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span>
+                      {b.needs_attention && <div className="small"><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

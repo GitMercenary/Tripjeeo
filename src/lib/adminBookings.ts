@@ -1,0 +1,92 @@
+import 'server-only';
+import { isSupabaseConfigured } from '@/lib/env';
+import { createUserClient } from '@/lib/supabase/server';
+import { dbMode, localQuery } from '@/lib/db';
+import { isUuid } from '@/lib/validate';
+
+/**
+ * The owner's bookings list. With Supabase it is read with the owner's own login, so the database rules (RLS)
+ * decide what is visible; in the local demo it reads the in-process database.
+ */
+export const STATUSES = ['pending_payment', 'confirmed', 'checked_in', 'completed', 'cancel_requested', 'cancelled', 'no_show'] as const;
+export type BookingStatus = (typeof STATUSES)[number];
+
+export type BookingFilter = { hotel?: string; from?: string; to?: string; status?: BookingStatus };
+export type AdminBooking = {
+  id: string; code: string; status: BookingStatus; source: string;
+  check_in: string; check_out: string; adults: number; children: number;
+  total_paise: number; paid_paise: number; paid_at: string | null; created_at: string; needs_attention: string | null;
+  hotel: string; guest: string; phone: string;
+  rooms: { name: string; rooms: number }[];
+  refunds: { kind: string; amount_paise: number; status: string }[];
+};
+
+export const LIMIT = 200;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Only well-formed filter values are used (anything else is ignored). */
+export function cleanFilter(q: Record<string, string | string[] | undefined>): BookingFilter {
+  const one = (k: string) => (typeof q[k] === 'string' ? (q[k] as string) : undefined);
+  const f: BookingFilter = {};
+  const hotel = one('hotel'), from = one('from'), to = one('to'), status = one('status');
+  if (hotel && isUuid(hotel)) f.hotel = hotel;
+  if (from && DATE.test(from)) f.from = from;
+  if (to && DATE.test(to)) f.to = to;
+  if (status && (STATUSES as readonly string[]).includes(status)) f.status = status as BookingStatus;
+  return f;
+}
+
+export async function listHotels(): Promise<{ id: string; name: string }[]> {
+  if (isSupabaseConfigured()) {
+    const db = await createUserClient();
+    const { data } = await db.from('hotels').select('id, name').order('name');
+    return data ?? [];
+  }
+  if (dbMode() !== 'local') return [];
+  return localQuery('select id, name from public.hotels order by name');
+}
+
+/**
+ * Bookings, newest first. Dates: the stay touches the chosen days (arrives on or before "to", leaves after "from").
+ * Returns `more` when there are over LIMIT, so the page can say "showing the newest 200".
+ */
+export async function listBookings(f: BookingFilter): Promise<{ rows: AdminBooking[]; more: boolean; error: string | null }> {
+  if (isSupabaseConfigured()) {
+    const db = await createUserClient();
+    let q = db.from('bookings').select(
+      'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention,'
+      + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(kind, amount_paise, status)');
+    if (f.hotel) q = q.eq('hotel_id', f.hotel);
+    if (f.status) q = q.eq('status', f.status);
+    if (f.to) q = q.lte('check_in', f.to);
+    if (f.from) q = q.gt('check_out', f.from);
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(LIMIT + 1);
+    if (error) return { rows: [], more: false, error: 'Could not load the bookings. Try again.' };
+    type Raw = Record<string, unknown> & {
+      hotels: { name: string } | null; guests: { full_name: string; phone: string } | null;
+      booking_items: { rooms: number; room_types: { name: string } | null }[]; refunds: AdminBooking['refunds'];
+    };
+    const rows = (data as unknown as Raw[]).map(({ hotels, guests, booking_items, refunds, ...b }) => ({
+      ...(b as unknown as AdminBooking),
+      hotel: hotels?.name ?? '', guest: guests?.full_name ?? '', phone: guests?.phone ?? '',
+      rooms: (booking_items ?? []).map((i) => ({ name: i.room_types?.name ?? '', rooms: i.rooms })),
+      refunds: refunds ?? [],
+    }));
+    return { rows: rows.slice(0, LIMIT), more: rows.length > LIMIT, error: null };
+  }
+  if (dbMode() !== 'local') return { rows: [], more: false, error: 'The database is not connected.' };
+
+  const rows = await localQuery<AdminBooking>(
+    `select b.id, b.code, b.status, b.source, b.check_in::text, b.check_out::text, b.adults, b.children, b.total_paise, b.paid_paise,
+            b.paid_at, b.created_at, b.needs_attention, h.name as hotel, g.full_name as guest, g.phone,
+            coalesce((select json_agg(json_build_object('name', rt.name, 'rooms', i.rooms) order by rt.name)
+                        from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), '[]') as rooms,
+            coalesce((select json_agg(json_build_object('kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status) order by r.created_at)
+                        from public.refunds r where r.booking_id = b.id), '[]') as refunds
+       from public.bookings b join public.hotels h on h.id = b.hotel_id join public.guests g on g.id = b.guest_id
+      where ($1::uuid is null or b.hotel_id = $1) and ($2::text is null or b.status::text = $2)
+        and ($3::date is null or b.check_in <= $3) and ($4::date is null or b.check_out > $4)
+      order by b.created_at desc limit ${LIMIT + 1}`,
+    [f.hotel ?? null, f.status ?? null, f.to ?? null, f.from ?? null]);
+  return { rows: rows.slice(0, LIMIT), more: rows.length > LIMIT, error: null };
+}

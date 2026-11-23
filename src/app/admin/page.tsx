@@ -31,7 +31,10 @@ export default async function AdminHome() {
       <h1>Overview</h1>
       <SyncPanel last={status.last} lastOk={status.last_ok} demo={!sheetId}
         sheetUrl={sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null} />
-      <p><Link className="btn btn-ghost" href="/admin/messages">Messages (WhatsApp and email)</Link></p>
+      <p className="row-btns">
+        <Link className="btn" href="/admin/bookings">Bookings</Link>
+        <Link className="btn btn-ghost" href="/admin/messages">Messages (WhatsApp and email)</Link>
+      </p>
       {counts && (
         <>
           <h2>Needs you</h2>
