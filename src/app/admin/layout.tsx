@@ -7,7 +7,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <>
       <header className="top"><strong>{brand.name} · Admin</strong></header>
-      <main className="wrap">{children}</main>
+      <main className="wrap admin-wrap">{children}</main>
     </>
   );
 }

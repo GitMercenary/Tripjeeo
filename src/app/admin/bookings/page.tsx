@@ -85,23 +85,22 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Booking</th><th>Guest</th><th>Hotel</th><th>Stay</th><th>Rooms</th><th>Amount</th><th>Paid</th><th>Status</th><th></th></tr>
+                <tr><th>Booking</th><th>Guest</th><th>Hotel and rooms</th><th>Stay</th><th>Payment</th><th className="admin-act">Action</th></tr>
               </thead>
               <tbody>
                 {list.rows.map((b) => (
                   <tr key={b.id}>
-                    <td><strong>{b.code}</strong><div className="small mute">{b.source === 'website' ? 'Online' : b.source.replace('_', '-')}</div></td>
-                    <td>{b.guest}<div className="small mute">{b.phone}</div></td>
-                    <td>{b.hotel}</td>
-                    <td>{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
-                    <td>{b.rooms.map((r) => <div key={r.name}>{r.rooms} × {r.name}</div>)}</td>
-                    <td>{formatPaise(b.total_paise)}</td>
-                    <td><Paid b={b} /></td>
-                    <td>
-                      <span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span>
-                      {b.needs_attention && <div className="small"><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
+                    <td className="nowrap">
+                      <strong>{b.code}</strong>
+                      <div><span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span></div>
+                      {b.needs_attention && <div><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
+                      <div className="small mute">{b.source === 'website' ? 'Online' : b.source.replace('_', '-')}</div>
                     </td>
-                    <td>{CANCELLABLE.has(b.status) && <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} />}</td>
+                    <td>{b.guest}<div className="small mute nowrap">{b.phone}</div></td>
+                    <td>{b.hotel}<div className="small mute">{b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')}</div></td>
+                    <td className="nowrap">{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
+                    <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} /></div></td>
+                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
                   </tr>
                 ))}
               </tbody>
