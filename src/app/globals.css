@@ -518,3 +518,18 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .cancel-form input[type=radio],.cancel-form input[type=checkbox]{width:auto;margin-right:6px}
 .cancel-form textarea,.cancel-form input[type=number]{padding:8px}
 .cancel-error{color:var(--danger);margin:0}
+
+/* Admin: Today (arrivals and departures) */
+.today-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.today-bar input{width:auto;padding:7px 10px}
+.today-count{margin:8px 0 4px}
+.today-cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.today-col h2{margin:8px 0}
+.today-hotel h3{margin:0 0 8px;font-size:16px}
+.today-hotel ul{list-style:none;margin:0;padding:0}
+.today-guest{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--line)}
+.today-guest:first-child{border-top:0;padding-top:0}
+.today-guest:last-child{padding-bottom:0}
+.today-guest-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.today-guest .tag{margin-right:6px}
+.today-note{background:var(--surface);border-radius:6px;padding:4px 8px}

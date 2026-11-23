@@ -12,10 +12,13 @@ export const STATUSES = ['pending_payment', 'confirmed', 'checked_in', 'complete
 export type BookingStatus = (typeof STATUSES)[number];
 
 export type BookingFilter = { hotel?: string; from?: string; to?: string; status?: BookingStatus };
+/** Extra filters used by the Today page: arriving / leaving on one day, only some statuses. */
+type QueryFilter = BookingFilter & { arriveOn?: string; leaveOn?: string; statuses?: BookingStatus[] };
 export type AdminBooking = {
   id: string; code: string; status: BookingStatus; source: string;
   check_in: string; check_out: string; adults: number; children: number;
   total_paise: number; paid_paise: number; paid_at: string | null; created_at: string; needs_attention: string | null;
+  arrival_window: string | null; notes: string | null;
   hotel: string; guest: string; phone: string;
   rooms: { name: string; rooms: number }[];
   refunds: { kind: string; amount_paise: number; status: string }[];
@@ -50,16 +53,19 @@ export async function listHotels(): Promise<{ id: string; name: string }[]> {
  * Bookings, newest first. Dates: the stay touches the chosen days (arrives on or before "to", leaves after "from").
  * Returns `more` when there are over LIMIT, so the page can say "showing the newest 200".
  */
-export async function listBookings(f: BookingFilter): Promise<{ rows: AdminBooking[]; more: boolean; error: string | null }> {
+export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking[]; more: boolean; error: string | null }> {
   if (isSupabaseConfigured()) {
     const db = await createUserClient();
     let q = db.from('bookings').select(
-      'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention,'
+      'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention, arrival_window, notes,'
       + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(kind, amount_paise, status)');
     if (f.hotel) q = q.eq('hotel_id', f.hotel);
     if (f.status) q = q.eq('status', f.status);
     if (f.to) q = q.lte('check_in', f.to);
     if (f.from) q = q.gt('check_out', f.from);
+    if (f.arriveOn) q = q.eq('check_in', f.arriveOn);
+    if (f.leaveOn) q = q.eq('check_out', f.leaveOn);
+    if (f.statuses) q = q.in('status', f.statuses);
     const { data, error } = await q.order('created_at', { ascending: false }).limit(LIMIT + 1);
     if (error) return { rows: [], more: false, error: 'Could not load the bookings. Try again.' };
     type Raw = Record<string, unknown> & {
@@ -78,7 +84,7 @@ export async function listBookings(f: BookingFilter): Promise<{ rows: AdminBooki
 
   const rows = await localQuery<AdminBooking>(
     `select b.id, b.code, b.status, b.source, b.check_in::text, b.check_out::text, b.adults, b.children, b.total_paise, b.paid_paise,
-            b.paid_at, b.created_at, b.needs_attention, h.name as hotel, g.full_name as guest, g.phone,
+            b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, h.name as hotel, g.full_name as guest, g.phone,
             coalesce((select json_agg(json_build_object('name', rt.name, 'rooms', i.rooms) order by rt.name)
                         from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), '[]') as rooms,
             coalesce((select json_agg(json_build_object('kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status) order by r.created_at)
@@ -86,7 +92,21 @@ export async function listBookings(f: BookingFilter): Promise<{ rows: AdminBooki
        from public.bookings b join public.hotels h on h.id = b.hotel_id join public.guests g on g.id = b.guest_id
       where ($1::uuid is null or b.hotel_id = $1) and ($2::text is null or b.status::text = $2)
         and ($3::date is null or b.check_in <= $3) and ($4::date is null or b.check_out > $4)
+        and ($5::date is null or b.check_in = $5) and ($6::date is null or b.check_out = $6)
+        and ($7::text[] is null or b.status::text = any($7))
       order by b.created_at desc limit ${LIMIT + 1}`,
-    [f.hotel ?? null, f.status ?? null, f.to ?? null, f.from ?? null]);
+    [f.hotel ?? null, f.status ?? null, f.to ?? null, f.from ?? null, f.arriveOn ?? null, f.leaveOn ?? null, f.statuses ?? null]);
   return { rows: rows.slice(0, LIMIT), more: rows.length > LIMIT, error: null };
+}
+
+/** Today's date in India (yyyy-mm-dd), whatever the server's clock zone. */
+export const todayIst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+/** Who arrives and who leaves on one day, all hotels. Only real stays (paid and not cancelled). */
+export async function listDay(date: string) {
+  const [arriving, leaving] = await Promise.all([
+    listBookings({ arriveOn: date, statuses: ['confirmed', 'checked_in'] }),
+    listBookings({ leaveOn: date, statuses: ['confirmed', 'checked_in', 'completed'] }),
+  ]);
+  return { arriving: arriving.rows, leaving: leaving.rows, error: arriving.error ?? leaving.error };
 }

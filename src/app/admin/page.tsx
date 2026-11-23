@@ -33,6 +33,7 @@ export default async function AdminHome() {
         sheetUrl={sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null} />
       <p className="row-btns">
         <Link className="btn" href="/admin/bookings">Bookings</Link>
+        <Link className="btn" href="/admin/today">Today</Link>
         <Link className="btn btn-ghost" href="/admin/messages">Messages (WhatsApp and email)</Link>
       </p>
       {counts && (
