@@ -494,3 +494,10 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .admin-table th,.admin-table td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);white-space:nowrap}
 .admin-table th{background:var(--surface);font-size:13px}
 .admin-table tbody tr:last-child td{border-bottom:0}
+.btn-small{padding:7px 14px;font-size:14px}
+.btn-danger{background:var(--danger);color:#fff}
+.cancel-form{display:grid;gap:8px;min-width:260px;max-width:320px;white-space:normal}
+.cancel-form fieldset{border:0;padding:0;margin:0;display:grid;gap:4px}
+.cancel-form input[type=radio],.cancel-form input[type=checkbox]{width:auto;margin-right:6px}
+.cancel-form textarea,.cancel-form input[type=number]{padding:8px}
+.cancel-error{color:var(--danger);margin:0}

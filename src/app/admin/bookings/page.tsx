@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { isOwner } from '@/lib/adminAuth';
 import { cleanFilter, listBookings, listHotels, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
+import { CancelBooking } from './CancelBooking';
 
 export const metadata = { title: 'Bookings' };
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,10 @@ const STATUS_TAG: Record<string, string> = {
   cancel_requested: 'tag-warn', cancelled: 'tag-no', no_show: 'tag-no',
 };
 
-const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Stays that are over (stayed, no show) or already cancelled have no Cancel button.
+const CANCELLABLE = new Set(['pending_payment', 'confirmed', 'checked_in', 'cancel_requested']);
+
+const day =(d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const nights = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 function Paid({ b }: { b: AdminBooking }) {
@@ -27,7 +31,13 @@ function Paid({ b }: { b: AdminBooking }) {
       <span className={`tag ${b.paid_paise >= b.total_paise ? 'tag-ok' : 'tag-warn'}`}>
         {b.paid_paise >= b.total_paise ? 'Paid' : 'Part paid'} {formatPaise(b.paid_paise)}
       </span>
-      {refunded > 0 && <div className="small mute">Refund {formatPaise(refunded)}{b.refunds.some((r) => r.status === 'pending') ? ' (pending)' : ''}</div>}
+      {refunded > 0 && (
+        <div className="small mute">
+          Refund {formatPaise(refunded)}
+          {b.refunds.some((r) => r.status === 'failed') ? <span className="tag tag-no"> failed: refund in Razorpay</span>
+            : b.refunds.some((r) => r.status === 'pending') ? ' (pending)' : ' (sent)'}
+        </div>
+      )}
     </>
   );
 }
@@ -75,7 +85,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Booking</th><th>Guest</th><th>Hotel</th><th>Stay</th><th>Rooms</th><th>Amount</th><th>Paid</th><th>Status</th></tr>
+                <tr><th>Booking</th><th>Guest</th><th>Hotel</th><th>Stay</th><th>Rooms</th><th>Amount</th><th>Paid</th><th>Status</th><th></th></tr>
               </thead>
               <tbody>
                 {list.rows.map((b) => (
@@ -91,6 +101,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                       <span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span>
                       {b.needs_attention && <div className="small"><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
                     </td>
+                    <td>{CANCELLABLE.has(b.status) && <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} />}</td>
                   </tr>
                 ))}
               </tbody>
