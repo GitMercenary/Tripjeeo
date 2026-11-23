@@ -39,6 +39,14 @@ const readDraft = (key: string): Draft | null => {
   try { const d = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Draft | null; return d && Date.now() - d.at < HOLD_MS ? d : null; } catch { return null; }
 };
 const saveDraft = (key: string, d: Draft) => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch { /* private mode: fine */ } };
+// After paying, the same stay remembers its booking, so Back + Pay does not quietly book (and charge) a second time.
+type Paid = { code: string; url: string };
+const readPaid = (key: string): Paid | null => {
+  try { return JSON.parse(sessionStorage.getItem(key + ':paid') ?? 'null') as Paid | null; } catch { return null; }
+};
+const markPaid = (key: string, paid: Paid) => {
+  try { sessionStorage.removeItem(key); sessionStorage.setItem(key + ':paid', JSON.stringify(paid)); } catch { /* fine */ }
+};
 
 export function CheckoutForm(p: Props) {
   const router = useRouter();
@@ -51,10 +59,13 @@ export function CheckoutForm(p: Props) {
   const [payOpen, setPayOpen] = useState(false);
   const draftKey = `checkout:${p.hotelId}:${p.roomTypeId}:${p.rooms}:${p.checkIn}:${p.checkOut}:${p.guests}`;
   const [restored, setRestored] = useState(false);
+  const [paid, setPaid] = useState<Paid | null>(null);
+  const [again, setAgain] = useState(false);
 
   // Bring back the draft after a refresh (read after the first render so server and browser HTML match).
   useEffect(() => {
     const id = requestAnimationFrame(() => {
+      setPaid(readPaid(draftKey));
       const d = readDraft(draftKey);
       if (d) {
         setF(d.f);
@@ -81,6 +92,10 @@ export function CheckoutForm(p: Props) {
       return;
     }
     setErrors({});
+    if (paid && !again) {
+      setProblem('You already paid for this stay. Open your booking at the top, or tick the box there to book these rooms a second time.');
+      return;
+    }
     setBusy(true);
     try {
       if (pending) {
@@ -116,7 +131,7 @@ export function CheckoutForm(p: Props) {
         name: 'Booking ' + r.code,
         prefill: { name: v.value.full_name, contact: v.value.phone, email: v.value.email ?? '' },
         // The browser only moves the guest along. The booking is confirmed by the webhook, never here.
-        handler: () => { try { sessionStorage.removeItem(draftKey); } catch { /* fine */ } router.push(bookingUrl); },
+        handler: () => { markPaid(draftKey, { code: r.code, url: bookingUrl }); router.push(bookingUrl); },
         modal: { ondismiss: () => setBusy(false) },
       });
       rz.on('payment.failed', () => setProblem('The payment did not go through. You can try again; nothing was charged.'));
@@ -129,6 +144,15 @@ export function CheckoutForm(p: Props) {
 
   return (
     <form className="card" onSubmit={submit} noValidate>
+      {paid && (
+        <div className="alert" role="status" style={{ marginTop: 0 }}>
+          You already booked this stay: <strong>{paid.code}</strong>. <a href={paid.url}>Open your booking</a>
+          <label className="check-again">
+            <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+            I want to book these rooms a second time
+          </label>
+        </div>
+      )}
       <label htmlFor="fullName">Full name</label>
       <input id="fullName" autoComplete="name" value={f.fullName} onChange={set('fullName')} aria-invalid={!!errors.fullName} />
       {errors.fullName && <div className="err">{errors.fullName}</div>}
@@ -164,7 +188,11 @@ export function CheckoutForm(p: Props) {
       </p>
       {payOpen && pending && (
         <DemoPay code={pending.code} token={pending.token} amountLabel={p.totalLabel}
-          onPaid={() => { try { sessionStorage.removeItem(draftKey); } catch { /* fine */ } router.push(`/booking/${encodeURIComponent(pending.code)}?t=${pending.token}`); }}
+          onPaid={() => {
+            const url = `/booking/${encodeURIComponent(pending.code)}?t=${pending.token}`;
+            markPaid(draftKey, { code: pending.code, url });
+            router.push(url);
+          }}
           onFailed={() => { setPayOpen(false); setProblem('Payment cancelled. Nothing was charged. Your rooms are held for a few minutes, so you can pay again.'); }}
           onClose={() => setPayOpen(false)} />
       )}

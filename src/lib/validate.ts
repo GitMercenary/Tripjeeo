@@ -76,6 +76,8 @@ export function checkoutErrorMessage(code: string | undefined): string {
       return 'You already have unpaid bookings waiting. Finish or let them run out (10 minutes), then try again.';
     case 'guest_details_required':
       return 'Enter your name and mobile number.';
+    case 'offline':
+      return 'You seem to be offline. Nothing was charged. Check your connection and tap the button again.';
     case 'not_connected':
     case 'not configured':
       return 'Booking is not switched on yet. Please try again later.';

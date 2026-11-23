@@ -64,6 +64,11 @@ export async function notifyRequest(code: string, req:
   await sendWhatsApp(msg, code).catch(() => undefined);
 }
 
+export async function notifyCancelRequest(code: string, reason: string) {
+  const owner = ownerNumber();
+  if (owner) await sendWhatsApp({ name: 'cancel_request_owner', to: owner, params: { code, reason } }, code).catch(() => undefined);
+}
+
 export async function notifyNeedsAttention(orderId: string, what: string) {
   const owner = ownerNumber();
   const b = await load(orderId);

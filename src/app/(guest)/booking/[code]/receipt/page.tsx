@@ -51,7 +51,9 @@ export default async function Receipt({ params, searchParams }: Props) {
         </tbody>
         <tfoot><tr><th>Total paid</th><th className="r">{formatPaise(b.paid_paise)}</th></tr></tfoot>
       </table>
-      <p className="mute small">Sold by: [legal name and GST number to be added]. This receipt is generated automatically.</p>
+      <p className="mute small">
+        Sold by {brand.legalName || brand.name}, {brand.region}{brand.gstNumber ? ` · GSTIN ${brand.gstNumber}` : ''}. This receipt is generated automatically.
+      </p>
       <PrintButton />
     </div>
   );

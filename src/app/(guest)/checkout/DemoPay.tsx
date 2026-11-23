@@ -1,5 +1,6 @@
 'use client';
 import { postJson } from '@/lib/postJson';
+import { checkoutErrorMessage } from '@/lib/validate';
 
 import { useEffect, useState } from 'react';
 
@@ -73,7 +74,7 @@ export function DemoPay({ code, token, amountLabel, onPaid, onFailed, onClose }:
       await postJson('/api/checkout/stub-pay', { code, token });
       onPaid();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'failed');
+      setError(checkoutErrorMessage(e instanceof Error ? e.message : undefined));
       setState('error');
     }
   }
@@ -108,7 +109,7 @@ export function DemoPay({ code, token, amountLabel, onPaid, onFailed, onClose }:
           ))}
         </div>
 
-        {state === 'error' && <div className="alert alert-no" role="alert">Something went wrong ({error}). Please try again.</div>}
+        {state === 'error' && <div className="alert alert-no" role="alert">{error}</div>}
 
         <button className="btn btn-block" type="button" onClick={pay} disabled={working}>
           {working ? 'Processing…' : `Pay ${amountLabel}`}

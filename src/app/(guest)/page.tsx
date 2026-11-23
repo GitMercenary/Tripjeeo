@@ -19,8 +19,6 @@ export default async function Home({ searchParams }: Props) {
   const s = parseSearch(q);
   const res = await searchStays(s.in, s.out, s.guests);
   const r = res.data;
-  const carry = s.dated ? searchQuery(s) : `?guests=${s.guests}`;
-
   // Destination: the areas come from the live resorts themselves. Chosen area's stays are listed first, the rest follow.
   const areas = [...new Set((r?.hotels ?? []).map((h) => h.area).filter((a): a is string => !!a))].sort();
   const area = typeof q.area === 'string' && areas.includes(q.area) ? q.area : null;
@@ -29,6 +27,8 @@ export default async function Home({ searchParams }: Props) {
   // Filters (Place, Price, Availability) narrow the list. Unknown values are ignored.
   const place = typeof q.place === 'string' && areas.includes(q.place) ? q.place : '';
   const avail = s.dated && q.avail === 'free' ? 'free' : '';
+  // Links to a stay keep the dates, guests and the chosen place, so "Back to stays" returns to the same list.
+  const carry = searchQuery(s, place ? { place } : {});
   // Price per night in rupees (after a date search: the trip total ÷ nights).
   const perNight = (h: (typeof sorted)[number]) => {
     const p = r?.dated && h.total_paise !== null && r.nights ? h.total_paise / r.nights : h.from_paise;
@@ -111,12 +111,32 @@ export default async function Home({ searchParams }: Props) {
       {s.problem && <div className="alert">{s.problem}</div>}
       {s.note && <div className="alert">{s.note}</div>}
       <ul className="trust">
-        <li><span aria-hidden="true">✓</span> Every stay verified by our team</li>
-        <li><span aria-hidden="true">🔒</span> Secure online payment</li>
-        <li><span aria-hidden="true">💬</span> Booking confirmed on WhatsApp</li>
+        {/* Brand icons: same green line style as the logo leaf. */}
+        <li>
+          <span className="trust-ic" aria-hidden="true">
+            {/* Shield with a leaf: verified stays */}
+            <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" /><path d="M9 14c0-3 2.5-5 6-5 0 3.5-2 6-5 6l-1-1zm0 0l3-3" /></svg>
+          </span>
+          Every stay verified by our team
+        </li>
+        <li>
+          <span className="trust-ic" aria-hidden="true">
+            {/* Lock with a keyhole: secure payment */}
+            <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5M12 14.5v2.5" /></svg>
+          </span>
+          Secure online payment
+        </li>
+        <li>
+          <span className="trust-ic" aria-hidden="true">
+            {/* Chat bubble with a tick: confirmed on WhatsApp */}
+            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 3.6 6.7L4 20l1.3-3.5A7.9 7.9 0 0 1 4 12z" /><path d="M8.5 12.2l2.3 2.3 4.7-4.7" /></svg>
+          </span>
+          Booking confirmed on WhatsApp
+        </li>
       </ul>
 
-      {areaTiles.length > 1 && (
+      {/* Explore by area only on the first home page, not on search results. */}
+      {!s.dated && areaTiles.length > 1 && (
         <section className="areas" aria-labelledby="areas-h">
           <div className="areas-head">
             <h2 id="areas-h">Explore by area</h2>

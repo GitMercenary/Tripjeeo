@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { postJson } from '@/lib/postJson';
 import { loadRazorpay } from '@/lib/razorpayClient';
+import { checkoutErrorMessage } from '@/lib/validate';
 import { DemoPay } from '../../checkout/DemoPay';
 
 type Reply = { mode: 'stub' | 'razorpay'; amountPaise: number; orderId?: string; keyId?: string };
@@ -38,7 +39,7 @@ export function PayNow({ code, token, amountLabel, guestName }: { code: string; 
       rz.open();
     } catch (err) {
       const m = err instanceof Error ? err.message : '';
-      setProblem(MESSAGES[m] ?? 'Something went wrong on our side. Nothing was charged. Please try again.');
+      setProblem(MESSAGES[m] ?? checkoutErrorMessage(m));
       if (m === 'hold_expired') router.refresh();
       setBusy(false);
     }

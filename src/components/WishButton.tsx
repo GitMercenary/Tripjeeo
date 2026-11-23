@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toggleWishlist } from '@/lib/wishlist';
 
 type Props = { slug: string; name: string; saved: boolean; big?: boolean; removeCard?: boolean };
 
 /** Heart button: tap to save / remove a resort from the wishlist. */
 export function WishButton({ slug, name, saved, big, removeCard }: Props) {
+  const router = useRouter();
   const [on, setOn] = useState(saved);
   const [pop, setPop] = useState(false);
   return (
@@ -16,8 +18,11 @@ export function WishButton({ slug, name, saved, big, removeCard }: Props) {
         const v = toggleWishlist(slug);
         setOn(v);
         setPop(v);
-        // On the wishlist page an unsaved resort fades out of the list.
-        if (!v && removeCard) e.currentTarget.closest('.stay-wrap')?.classList.add('gone');
+        // On the wishlist page an unsaved resort fades out, then the list and its count reload without it.
+        if (!v && removeCard) {
+          e.currentTarget.closest('.stay-wrap')?.classList.add('gone');
+          setTimeout(() => router.refresh(), 250);
+        }
       }}
       onAnimationEnd={() => setPop(false)}>
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">

@@ -31,6 +31,8 @@ export function waText(m: WhatsAppTemplate): string {
       return `Needs you: booking ${m.params.code}, ${ATTENTION[m.params.what] ?? m.params.what}.`;
     case 'car_request_owner':
       return `Car request on booking ${m.params.code}: ${m.params.seats}-seater, pickup from ${m.params.from}${m.params.when ? `, ${niceWhen(m.params.when)}` : ''}.`;
+    case 'cancel_request_owner':
+      return `Cancel request on booking ${m.params.code}. Guest's reason: ${m.params.reason}\nDecide the refund in admin.`;
     case 'bike_request_owner':
       return `Bike request on booking ${m.params.code}: ${m.params.bikes} ${m.params.bikes === '1' ? 'bike' : 'bikes'} for ${m.params.days} ${m.params.days === '1' ? 'day' : 'days'}${m.params.pickup ? `, pickup ${m.params.pickup}` : ''}.`;
   }

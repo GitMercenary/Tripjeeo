@@ -361,7 +361,8 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 /* Home: trust strip, category chips, explore by area, sort menu. */
 .trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin:18px 0 6px;padding:0;list-style:none;font-size:14px;color:var(--muted, #5b6157)}
 .trust li{display:inline-flex;align-items:center;gap:6px}
-.trust span{color:var(--brand, #1a4d2e);font-weight:700}
+.trust-ic{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--primary);flex:none}
+.trust-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .areas{margin-top:18px}
 .area-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .area-tile{position:relative;display:block;aspect-ratio:4/3;border-radius:14px;overflow:hidden;color:#fff;text-decoration:none;background:var(--surface);outline-offset:3px}
@@ -450,7 +451,14 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 /* Finger-sized tap areas (about 40px) without changing how things look. */
 .nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
 .gallery-dots{gap:0}
-.gallery-dots button{box-sizing:content-box;padding:16px 5px;background-clip:content-box}
+.gallery-dots button{box-sizing:content-box;padding:16px;background-clip:content-box}
+.brand{min-height:40px}
+.map-fs{min-height:40px}
+.filters-l,.wish-count{font-size:12px}
+.foot a,.foot span{white-space:nowrap}
+.check-again{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400}
+.check-again input{width:auto;margin:0}
+.linkish{background:none;border:0;padding:10px 0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
 .wish{width:40px;height:40px}
 .map-box .leaflet-bar a,.map-box .leaflet-touch .leaflet-bar a,.leaflet-container .leaflet-bar a.leaflet-control-zoom-in,.leaflet-container .leaflet-bar a.leaflet-control-zoom-out{width:40px;height:40px;line-height:40px}
 .wrap>p.small>a,.foot a{display:inline-block;padding-block:10px}

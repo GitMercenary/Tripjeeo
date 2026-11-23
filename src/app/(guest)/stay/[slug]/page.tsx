@@ -18,7 +18,7 @@ import { areaInfo, mapLinkUrl } from '@/lib/areas';
 import { AreaMap } from '@/components/AreaMap';
 import { serverWishlist } from '@/lib/wishlistServer';
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string; place?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -28,7 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function StayPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const s = parseSearch(await searchParams);
+  const q = await searchParams;
+  const s = parseSearch(q);
+  // The place filter from the list (only passed back, the home page checks it again).
+  const place = typeof q.place === 'string' && /^[\p{L} .'-]{1,40}$/u.test(q.place) ? q.place : '';
   // The stay, the "more stays" list and the wishlist load together.
   const [wish, res, more] = await Promise.all([serverWishlist(), loadStay(slug, s.in, s.out, s.guests), searchStays(s.in, s.out, s.guests)]);
   if (res.error) return <NotConnected error={res.error} />;
@@ -43,7 +46,7 @@ export default async function StayPage({ params, searchParams }: Props) {
     .sort((a, b) => Number(b.area === hotel.area) - Number(a.area === hotel.area) || Number(a.sold_out) - Number(b.sold_out))
     .slice(0, 4);
   const carry = s.dated ? searchQuery(s) : `?guests=${s.guests}`;
-  const back = s.dated ? `/${searchQuery(s)}#stays` : '/#stays';
+  const back = s.dated || place ? `/${searchQuery(s, place ? { place } : {})}#stays` : '/#stays';
   const nightsLabel = hotel.nights === 1 ? '1 night' : `${hotel.nights} nights`;
 
   return (

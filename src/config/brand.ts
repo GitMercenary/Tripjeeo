@@ -10,6 +10,8 @@ export const brand = {
   mark: '/brand/tripjeeo-mark.webp', // picture part only (header), ~5 KB
   icon: '/brand/icon-192.png',
   whatsappNumber: '', // guest-facing WhatsApp (E.164, digits only), from Sadik
+  legalName: '', // company name on receipts, from Sadik
+  gstNumber: '', // GSTIN on receipts, from Sadik (leave empty if not registered)
   colors: {
     bg: '#f8faf6',
     ink: '#1c1f1a',

@@ -12,6 +12,7 @@ import { NotConnected } from '@/components/NotConnected';
 import { Row, StaySummary } from '@/components/StaySummary';
 import { RefreshWhilePending } from './RefreshWhilePending';
 import { PayNow } from './PayNow';
+import { CancelRequest } from './CancelRequest';
 
 // '3:42 pm' in India time.
 const holdUntil = (iso: string) =>
@@ -117,12 +118,19 @@ export default async function BookingPage({ params, searchParams }: Props) {
         )}
         {confirmed && paymentsMode() === 'stub' && (
           <div className="alert" style={{ marginTop: 14 }}>
-            Demo: see the WhatsApp messages and email this booking just sent. <Link href="/admin/messages">Open the messages</Link>
+            Demo only (not shown to real guests): see the WhatsApp messages and email this booking just sent.
+            <p style={{ margin: '8px 0 0' }}><Link className="btn btn-ghost" href="/admin/messages">Open the messages</Link></p>
           </div>
         )}
-        <p className="mute small" style={{ marginTop: 16 }}>
-          Need to cancel? {wa ? <a href={wa}>Message us on WhatsApp</a> : 'Message us on WhatsApp'}. Cancellations and refunds are handled by our team, not the resort.
-        </p>
+        {(b.status === 'confirmed' || b.status === 'checked_in') && (
+          <CancelRequest code={b.code} token={t} whatsapp={wa} />
+        )}
+        {b.status === 'cancel_requested' && (
+          <div className="alert" style={{ marginTop: 16 }}>
+            We have your cancellation request. Our team will message you on WhatsApp with the refund, as per the
+            {' '}<Link href="/cancellation-policy">cancellation policy</Link>. Your booking stays as it is until then.
+          </div>
+        )}
       </div>
 
       <StaySummary hotel={b.hotel} checkIn={b.check_in} checkOut={b.check_out} withYear

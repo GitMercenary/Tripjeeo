@@ -46,6 +46,7 @@ export default async function Checkout({ searchParams }: Props) {
     <>
       <p className="small"><Link href={back}>← Change room</Link></p>
       <h1>Your details</h1>
+      {s.note && <div className="alert" role="status">{s.note}</div>}
       <div className="two">
         <div>
           {tooMany ? (
@@ -87,7 +88,7 @@ export default async function Checkout({ searchParams }: Props) {
             </details>
           )}>
           <Row label="Room" value={`${line.rooms} × ${line.name}`} />
-          <Row label="Guests" value={Math.min(s.guests, quote.capacity)} />
+          <Row label="Guests" value={tooMany ? `${s.guests} (room fits ${quote.capacity})` : s.guests} />
           {line.meals && <Row label="Meals" value={line.meals} />}
         </StaySummary>
       </div>
