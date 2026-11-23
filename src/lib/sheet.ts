@@ -2,6 +2,7 @@ import 'server-only';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { env } from '@/lib/env';
+import { GoogleError, parseKey, readTabs, tabNames } from '@/lib/google';
 
 /**
  * The owner's Google Sheet = the resort catalog. Two tabs:
@@ -10,7 +11,8 @@ import { env } from '@/lib/env';
  *   Rooms:   resort, room, description, rooms, max_guests, weekday_price, weekend_price, extra_adult,
  *            meals, photos, sort, active
  * Prices in rupees. Lists (amenities, photos) separated by ";" / "|" or new lines.
- * The sheet is shared "Anyone with the link can view" and read as CSV, so no Google keys are needed.
+ * Private sheet: read with the Google robot key (GOOGLE_SERVICE_ACCOUNT_KEY); the sheet is shared only with the robot
+ * email (Viewer is enough). Without the key, the old way still works: shared "Anyone with the link can view", read as CSV.
  * It must never hold guest data.
  * Without GOOGLE_SHEET_ID (local dev) the same two tabs are read from supabase/sheet-demo/*.csv (test data).
  */
@@ -53,8 +55,8 @@ export function parseCsv(text: string): string[][] {
 }
 
 /** Rows as objects keyed by lower-case header ("Weekday price" → "weekday_price"). */
-function table(text: string): Record<string, string>[] {
-  const [head, ...rows] = parseCsv(text.replace(/^﻿/, ''));
+function table(cells: string[][]): Record<string, string>[] {
+  const [head, ...rows] = cells;
   if (!head) return [];
   const keys = head.map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
   return rows.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
@@ -82,10 +84,15 @@ export function sheetId(v: string | undefined | null): string | null {
 
 /** Turns the two tabs into rows for sync_catalog(). Bad rows are skipped with a warning; nothing is guessed. */
 export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['source']): Sheet {
+  return readSheetCells(parseCsv(resortsCsv.replace(/^﻿/, '')), parseCsv(roomsCsv.replace(/^﻿/, '')), source);
+}
+
+/** Same, from the boxes as text (what Google returns, or a parsed CSV). */
+export function readSheetCells(resortCells: string[][], roomCells: string[][], source: Sheet['source']): Sheet {
   const warnings: string[] = [];
   const hotels: SheetHotel[] = [];
   const seen = new Set<string>();
-  table(resortsCsv).forEach((r, i) => {
+  table(resortCells).forEach((r, i) => {
     const line = `Resorts row ${i + 2}`;
     const slug = (r.slug || r.name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!slug || !r.name) return void warnings.push(`${line}: needs a name`);
@@ -106,7 +113,7 @@ export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['s
 
   const rooms: SheetRoom[] = [];
   const roomSeen = new Set<string>();
-  table(roomsCsv).forEach((r, i) => {
+  table(roomCells).forEach((r, i) => {
     const line = `Rooms row ${i + 2}`;
     const hotel = hotels.find((h) => h.slug === r.resort || h.name.toLowerCase() === (r.resort ?? '').toLowerCase());
     if (!hotel) return void warnings.push(`${line}: resort "${r.resort}" is not in the Resorts tab`);
@@ -129,11 +136,31 @@ export function readSheet(resortsCsv: string, roomsCsv: string, source: Sheet['s
   return { source, hotels, rooms, warnings };
 }
 
+/** The owner's sheet read with the robot key: only the Resorts and Rooms tabs, as the text shown in the sheet. */
+async function privateSheet(id: string, raw: string): Promise<Sheet> {
+  try {
+    const key = parseKey(raw);
+    const names = await tabNames(id, key);
+    const find = (want: string) => {
+      const n = names.find((t) => t.trim().toLowerCase() === want.toLowerCase());
+      if (!n) throw new GoogleError(`the owner's sheet has no "${want}" tab`);
+      return n;
+    };
+    const [resorts, rooms] = await readTabs(id, [find('Resorts'), find('Rooms')], key, fetch, 'FORMATTED_VALUE');
+    const cells = (t: { cells: unknown[][] }) => t.cells.map((r) => (r ?? []).map((v) => String(v ?? '')));
+    return readSheetCells(cells(resorts), cells(rooms), 'google-sheet');
+  } catch (e) {
+    throw new Error(`Could not read the owner's sheet: ${e instanceof GoogleError ? e.message : 'unexpected error'}`);
+  }
+}
+
 /** Fetches the sheet (or the demo CSVs in local dev). Throws a readable message when it can't. */
 export async function loadSheet(): Promise<Sheet> {
   const id = env('GOOGLE_SHEET_ID');
   if (id) {
     if (!/^[\w-]{20,}$/.test(id)) throw new Error('GOOGLE_SHEET_ID looks wrong: use the long id from the sheet link');
+    const raw = env('GOOGLE_SERVICE_ACCOUNT_KEY');
+    if (raw) return privateSheet(id, raw);
     const tab = async (name: string) => {
       const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`;
       const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });

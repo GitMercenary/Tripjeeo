@@ -6,9 +6,13 @@ Made-up resorts only. Never put guest names, phones or bookings in the sheet.
 ## Set up the real Google Sheet
 1. Google Sheets → File → Import → upload `Resorts.csv` → "Insert new sheet". Rename the tab to **Resorts**.
 2. Same for `Rooms.csv`, tab name **Rooms**.
-3. Share → General access → **Anyone with the link → Viewer**.
+3. Share → add the robot email (`client_email` in the key, see below) as **Viewer**, and set General access to
+   **Restricted**. Only the website can read it now. (Without the robot key in Vercel the sheet has to be
+   "Anyone with the link → Viewer" instead.)
 4. Put the long id from the link in `GOOGLE_SHEET_ID` (Vercel env, or `.env.local`).
 5. Open `/admin` → **Sync now**.
+- Only the **Resorts** and **Rooms** tabs are read, as the text shown in the sheet. If the sheet can't be read
+  (not shared with the robot, wrong id), Sync says why and nothing changes on the website.
 
 ## Columns
 **Resorts**: `slug` (web address, e.g. `hornbill-river-resort`; made from the name if empty), `name`, `status` (live / hidden / draft / paused),

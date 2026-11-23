@@ -135,10 +135,12 @@ export async function updateSheet(id: string, requests: unknown[], key: GoogleKe
  * Reads the chosen tabs by their exact names, in one request. Dates come as day numbers (like Excel), text as text,
  * so grid.ts reads them the same way as an .xlsx file. A tab that is not asked for is never read.
  */
-export async function readTabs(id: string, names: string[], key: GoogleKey, f: Fetch = fetch): Promise<SheetTab[]> {
+export async function readTabs(id: string, names: string[], key: GoogleKey, f: Fetch = fetch,
+  render: 'UNFORMATTED_VALUE' | 'FORMATTED_VALUE' = 'UNFORMATTED_VALUE'): Promise<SheetTab[]> {
   if (!names.length) return [];
   const token = await accessToken(key, f);
-  const q = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER', majorDimension: 'ROWS' });
+  // FORMATTED_VALUE = every box as the text shown in the sheet (like a CSV download).
+  const q = new URLSearchParams({ valueRenderOption: render, dateTimeRenderOption: render === 'FORMATTED_VALUE' ? 'FORMATTED_STRING' : 'SERIAL_NUMBER', majorDimension: 'ROWS' });
   for (const n of names) q.append('ranges', `'${n.replace(/'/g, "''")}'`);
   const j = await call<{ valueRanges?: { values?: unknown[][] }[] }>(`${API}/${encodeURIComponent(id)}/values:batchGet?${q}`, token, key, f);
   return names.map((name, i) => ({ name, cells: j.valueRanges?.[i]?.values ?? [] }));
