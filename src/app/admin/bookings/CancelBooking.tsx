@@ -13,7 +13,8 @@ const ERRORS: Record<string, string> = {
   forbidden: 'Only the owner can cancel bookings. Log in again.',
   login: 'Your login ran out. Log in again.',
   razorpay_refund_failed: 'The booking is cancelled, but Razorpay did not send the money back. Refund it from the Razorpay dashboard.',
-  bad_request: 'Check the refund amount and the reason.',
+  refund_not_sent: 'The booking is cancelled, but the money was NOT sent back automatically. The refund stays pending: refund the guest from the Razorpay dashboard (or by hand).',
+  bad_request:'Check the refund amount and the reason.',
 };
 
 /** Cancel button → small form: refund (full / part / none), reason (required), who pays, then confirm. */
@@ -46,7 +47,7 @@ export function CancelBooking({ bookingId, code, paidPaise }: { bookingId: strin
       const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!body?.ok) {
         setError(ERRORS[body?.error ?? ''] ?? `Could not cancel (${res.status}). Try again.`);
-        if (body?.error === 'razorpay_refund_failed') router.refresh();
+        if (body?.error === 'razorpay_refund_failed' || body?.error === 'refund_not_sent') router.refresh();
         return;
       }
       router.refresh();

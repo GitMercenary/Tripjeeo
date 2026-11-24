@@ -42,6 +42,7 @@ function Guest({ b, leaving }: { b: AdminBooking; leaving: boolean }) {
           ? <span className="tag tag-ok">Paid {formatPaise(b.paid_paise)}</span>
           : <span className="tag tag-warn">Paid {formatPaise(b.paid_paise)} of {formatPaise(b.total_paise)}</span>}
         {b.status === 'checked_in' && <span className="tag tag-ok">Checked in</span>}
+        {b.status === 'cancel_requested' && <span className="tag tag-warn" title="The guest asked to cancel. The room is still held until you decide (Bookings → Cancel).">Wants to cancel</span>}
       </div>
     </li>
   );

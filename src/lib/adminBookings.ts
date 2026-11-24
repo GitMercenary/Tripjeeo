@@ -102,11 +102,12 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
 /** Today's date in India (yyyy-mm-dd), whatever the server's clock zone. */
 export const todayIst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
-/** Who arrives and who leaves on one day, all hotels. Only real stays (paid and not cancelled). */
+/** Who arrives and who leaves on one day, all hotels. Only real stays (paid, not cancelled). A guest who asked to
+ *  cancel still holds the room until the owner decides, so they are listed too (with a tag on the page). */
 export async function listDay(date: string) {
   const [arriving, leaving] = await Promise.all([
-    listBookings({ arriveOn: date, statuses: ['confirmed', 'checked_in'] }),
-    listBookings({ leaveOn: date, statuses: ['confirmed', 'checked_in', 'completed'] }),
+    listBookings({ arriveOn: date, statuses: ['confirmed', 'checked_in', 'cancel_requested'] }),
+    listBookings({ leaveOn: date, statuses: ['confirmed', 'checked_in', 'completed', 'cancel_requested'] }),
   ]);
   return { arriving: arriving.rows, leaving: leaving.rows, error: arriving.error ?? leaving.error };
 }

@@ -1,7 +1,8 @@
 // Owner-only cancel + refund. Order matters:
 // 1. cancel_booking() as the OWNER (user session → SQL checks role + reason, writes refund row + audit).
 // 2. Razorpay refund API with the server key. 3. mark_refund_processed().
-// Without Razorpay keys (local demo, preview drafts) no money moves: the refund is only marked as done.
+// Without Razorpay keys a refund is only marked done for TEST payments in test mode (see refundPlan);
+// otherwise it stays pending and the owner is told to refund from the Razorpay dashboard.
 import { after, NextResponse } from 'next/server';
 import { createServiceClient, createUserClient } from '@/lib/supabase/server';
 import { createRefund } from '@/lib/razorpay';
@@ -13,6 +14,7 @@ import { writeOnlineBookings } from '@/lib/sheetWrite';
 import { isSupabaseConfigured } from '@/lib/env';
 import { dbMode, rpc } from '@/lib/db';
 import { isOwner } from '@/lib/adminAuth';
+import { refundPlan } from '@/lib/refundPlan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,15 +58,20 @@ export async function POST(req: Request) {
   }
   after(() => writeOnlineBookings()); // clear the boxes in the hotel's sheet
 
-  if (refund.status !== 'pending' || !refund.razorpay_payment_id) return NextResponse.json({ ok: true, refunded: 0 });
+  if (refund.status !== 'pending') return NextResponse.json({ ok: true, refunded: 0 }); // nothing to give back
+  // Money to give back but no online payment on record (e.g. paid another way): stays pending, owner is told.
+  if (!refund.razorpay_payment_id) return NextResponse.json({ error: 'refund_not_sent' }, { status: 503 });
 
-  // Test payments (no Razorpay keys): nothing to send back, mark it done so the list shows it.
-  if (paymentsMode() !== 'razorpay') {
+  const plan = refundPlan(paymentsMode(), refund.razorpay_payment_id);
+  // Test payment in test mode: nothing to send back, mark it done so the list shows it.
+  if (plan === 'fake') {
     const mark = { p_refund_id: refund.id, p_razorpay_refund_id: `stub_refund_${refund.id}`, p_ok: true };
     if (local) await rpc('mark_refund_processed', mark);
     else await createServiceClient().rpc('mark_refund_processed', mark);
     return NextResponse.json({ ok: true, refunded: refund.amount_paise, demo: true });
   }
+  // Razorpay is not on: the booking is cancelled but the refund stays pending (never marked as sent).
+  if (plan === 'hold') return NextResponse.json({ error: 'refund_not_sent' }, { status: 503 });
 
   const svc = createServiceClient();
   try {
