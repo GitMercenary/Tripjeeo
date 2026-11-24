@@ -2,22 +2,10 @@
 // templates + email, so what the client sees in the demo is what guests will get.
 import type { WhatsAppTemplate } from '@/lib/whatsapp';
 import { formatPaise } from '@/lib/money';
-import { formatDay, formatDayYear } from '@/lib/dates';
+import { formatDayYear } from '@/lib/dates';
+import { ATTENTION, niceWhen } from '@/lib/waValues';
 
-const ATTENTION: Record<string, string> = {
-  amount_mismatch: 'the amount paid does not match the booking',
-  paid_no_room: 'the guest paid but the rooms were no longer free',
-  paid_after_cancel: 'the guest paid after the booking was cancelled',
-  duplicate_payment: 'the guest paid twice for the same booking, refund the extra payment',
-};
-
-// "2026-12-10T09:00" (from the date-time field) → "Thu 10 Dec, 9:00 am". Anything else is shown as typed.
-export function niceWhen(v: string): string {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(v);
-  if (!m) return v;
-  const h = Number(m[2]);
-  return `${formatDay(m[1])}, ${h % 12 || 12}:${m[3]} ${h < 12 ? 'am' : 'pm'}`;
-}
+export { niceWhen };
 
 export function waText(m: WhatsAppTemplate): string {
   switch (m.name) {

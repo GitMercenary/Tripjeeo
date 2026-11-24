@@ -2,6 +2,7 @@
 // Until WHATSAPP_* env vars exist, messages are logged, never sent.
 import 'server-only';
 import { env } from '@/lib/env';
+import { templateValues } from '@/lib/waValues';
 
 export type WhatsAppTemplate =
   | { name: 'booking_confirmed_guest'; to: string; params: { guestName: string; hotel: string; dates: string; code: string; link: string } }
@@ -33,7 +34,7 @@ class CloudApiSender implements WhatsAppSender {
   }
 
   async send(msg: WhatsAppTemplate) {
-    // TODO(build): map params → template components once templates are approved in Meta Business Manager.
+    // Values in the order of the approved templates (docs/SETUP-ACCOUNTS.md), never empty, cleaned for Meta.
     const res = await fetch(`https://graph.facebook.com/v21.0/${this.phoneNumberId}/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
@@ -44,7 +45,7 @@ class CloudApiSender implements WhatsAppSender {
         template: {
           name: msg.name,
           language: { code: 'en' },
-          components: [{ type: 'body', parameters: Object.values(msg.params).map((text) => ({ type: 'text', text })) }],
+          components: [{ type: 'body', parameters: templateValues(msg).map((text) => ({ type: 'text', text })) }],
         },
       }),
       cache: 'no-store',
