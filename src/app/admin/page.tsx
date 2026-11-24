@@ -5,6 +5,8 @@ import { isSupabaseConfigured, env } from '@/lib/env';
 import { isOwner } from '@/lib/adminAuth';
 import { syncStatus } from '@/lib/sync';
 import { SyncPanel } from './SyncPanel';
+import { SheetOwed } from './SheetOwed';
+import { OWED_LIMIT, sheetOwed } from '@/lib/adminSheetOwed';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +15,7 @@ export default async function AdminHome() {
   if (!(await isOwner())) redirect('/admin/login?why=no-access');
   const status = await syncStatus();
   const sheetId = env('GOOGLE_SHEET_ID');
+  const owed = await sheetOwed();
 
   // Counts read with the owner's session → RLS decides what is visible. Not available in the local demo.
   let counts: { cancelAsks: number; attention: number; conflicts: number } | null = null;
@@ -31,6 +34,7 @@ export default async function AdminHome() {
       <h1>Overview</h1>
       <SyncPanel last={status.last} lastOk={status.last_ok} demo={!sheetId}
         sheetUrl={sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null} />
+      <SheetOwed rows={owed.rows} keySet={owed.keySet} error={owed.error} more={owed.rows.length >= OWED_LIMIT} />
       <p className="row-btns">
         <Link className="btn" href="/admin/bookings">Bookings</Link>
         <Link className="btn" href="/admin/today">Today</Link>

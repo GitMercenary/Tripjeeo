@@ -556,3 +556,13 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .avail-over{background:var(--danger);color:#fff}
 .avail-closed{background:#eceae4;color:#6b6f66;font-weight:600}
 @media (max-width:719px){.avail-name{min-width:120px;max-width:140px}}.admin-table-wrap.avail-wrap{overflow-x:auto;border:1px solid var(--line);background:#fff}
+
+/* Admin Overview: bookings not yet written into the hotel sheets */
+.owed-ok{color:var(--ok);margin:8px 0}
+.owed-bad{border-color:var(--danger)}
+.owed-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.owed-head h2{margin:0;font-size:18px}
+.owed-list{list-style:none;margin:8px 0;padding:0}
+.owed-list li{padding:8px 0;border-top:1px solid var(--line)}
+.owed-list .tag{margin-left:4px}
+.owed-why{color:var(--danger);margin-top:2px}
