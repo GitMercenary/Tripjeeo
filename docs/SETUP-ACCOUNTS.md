@@ -71,7 +71,22 @@ There are no reception logins any more: the hotels work in their own Google Shee
 | Permanent access token (System User) | `WHATSAPP_ACCESS_TOKEN` |
 | Sadik's WhatsApp number (E.164 digits) | `WHATSAPP_OWNER_NUMBER` |
 
-3. Create + get approval for templates named in `src/lib/whatsapp.ts`: `booking_confirmed_guest`, `booking_new_reception`, `booking_new_owner`, `needs_attention_owner`, `car_request_owner`. Until the env vars exist, messages are only logged.
+3. Create and get approval for these **7** templates (WhatsApp Manager → Message templates → Create).
+   For each one: Category **Utility**, Language **English** (code `en`), the exact name below, and the body text below.
+   The website fills `{{1}}`, `{{2}}`, … **in this order**, so keep the numbers exactly as written.
+
+| Name | Sent to | Body text |
+|---|---|---|
+| `booking_confirmed_guest` | Guest, when paid | `Hi {{1}}, your stay at {{2}} is confirmed. Dates: {{3}}. Booking: {{4}}. Your booking and receipt: {{5}}` |
+| `booking_new_reception` | Hotel desk, when paid | `New booking at {{1}}: {{2}}, {{3}}. Booking {{4}}` |
+| `booking_new_owner` | Sadik, when paid | `New booking at {{1}}. Amount paid: {{2}}. Booking {{3}}` |
+| `needs_attention_owner` | Sadik, payment problem | `Needs you: {{1}} on booking {{2}}. Check it in admin.` |
+| `car_request_owner` | Sadik, car asked for | `Car request on booking {{1}}: {{2}}-seater, pickup from {{3}}, {{4}}.` |
+| `bike_request_owner` | Sadik, bike asked for | `Bike request on booking {{1}}: {{2}} bike(s) for {{3}} day(s), pickup {{4}}.` |
+| `cancel_request_owner` | Sadik, guest asks to cancel | `Cancel request on booking {{1}}. Guest's reason: {{2}}. Decide the refund in admin.` |
+
+   Meta may ask for an example value for each `{{n}}`: use made-up test values (e.g. "Test Guest", "TJ-0001").
+   Until the env vars exist and the templates are approved, messages are only saved in the admin Messages page.
 
 ## 4b. Google Sheets (private, key only)
 
@@ -110,5 +125,5 @@ gh repo view arsalan507/dandeli-booking --json visibility   # must say PRIVATE
 - [ ] Vercel project in `bat19`, env vars set
 - [ ] Razorpay test keys + webhook secret + webhook URL
 - [ ] Google key (via Vault) + sheet id in Vercel, sheets shared with the key email only
-- [ ] WhatsApp number, token, 5 templates approved
+- [ ] WhatsApp number, token, 7 templates approved
 - [ ] Private GitHub repo created by Arsalan
