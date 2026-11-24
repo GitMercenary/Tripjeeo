@@ -533,3 +533,26 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .today-guest-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .today-guest .tag{margin-right:6px}
 .today-note{background:var(--surface);border-radius:6px;padding:4px 8px}
+/* Admin: 30-day availability grid. Room names stay pinned on the left while the days scroll. */
+.avail-hotel{width:auto;padding:7px 40px 7px 10px}
+.avail-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px}
+.avail-legend .avail-cell{margin-left:6px}
+.avail-table{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
+.avail-table th,.avail-table td{padding:3px 2px;text-align:center;border-bottom:1px solid var(--line)}
+.avail-table thead th{background:var(--surface);font-weight:600;padding:6px 2px;line-height:1.2;min-width:34px}
+.avail-dow{display:block;font-size:11px;font-weight:400;color:var(--mute,#6b6f66)}
+.avail-table .avail-we{background:#f6f4ee}
+.avail-table thead .avail-we{background:#ebe8dc}
+.avail-name{position:sticky;left:0;z-index:1;background:#fff;text-align:left!important;padding:6px 10px!important;min-width:180px;max-width:220px;white-space:normal;box-shadow:6px 0 8px -6px rgb(0 0 0 / .15)}
+.avail-table thead .avail-name{background:var(--surface);z-index:2}
+.avail-hotel-row .avail-name{font-weight:700;background:var(--surface)}
+.avail-hotel-row td{background:var(--surface)}
+.avail-hotel-row .tag{margin-left:6px}
+.avail-room{font-weight:400}
+.avail-cell{display:inline-block;min-width:30px;padding:3px 2px;border-radius:5px;font-weight:700;font-size:12px;cursor:default}
+.avail-ok{background:#e3f4e8;color:var(--ok)}
+.avail-low{background:#fbf0dc;color:#8a5d0c}
+.avail-full{background:#f9e4e0;color:var(--danger)}
+.avail-over{background:var(--danger);color:#fff}
+.avail-closed{background:#eceae4;color:#6b6f66;font-weight:600}
+@media (max-width:719px){.avail-name{min-width:120px;max-width:140px}}.admin-table-wrap.avail-wrap{overflow-x:auto;border:1px solid var(--line);background:#fff}
