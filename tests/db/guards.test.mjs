@@ -105,15 +105,16 @@ const site = (db, { name = 'Test Guest', rooms = 1, adults = 2, phone = PHONE, i
 
 test('website_checkout: one visitor cannot hold more rooms than the cap, even with made-up phone numbers', async () => {
   const db = await freshDb();
-  await site(db, { rooms: 3, phone: '+919800000001', maxRooms: 5 });
-  await site(db, { rooms: 2, phone: '+919800000002', maxRooms: 5 });
-  await assert.rejects(site(db, { rooms: 1, phone: '+919800000003', maxRooms: 5 }), /too_many_pending/, 'over the per-visitor cap');
-  const other = await site(db, { rooms: 2, phone: '+919800000004', ip: '198.51.100.9', maxRooms: 5 });
+  // River View has 8 rooms, so unpaid holds may take 4 in all (0020); the per-visitor cap here is 3.
+  await site(db, { rooms: 2, phone: '+919800000001', maxRooms: 3 });
+  await site(db, { rooms: 1, phone: '+919800000002', maxRooms: 3 });
+  await assert.rejects(site(db, { rooms: 1, phone: '+919800000003', maxRooms: 3 }), /too_many_pending/, 'over the per-visitor cap');
+  const other = await site(db, { rooms: 1, phone: '+919800000004', ip: '198.51.100.9', maxRooms: 3 });
   assert.ok(other.id, 'another visitor is not affected');
   const stored = await one(db, 'select checkout_ip_hash from public.bookings where id = $1', [other.id]);
   assert.ok(stored.checkout_ip_hash && !stored.checkout_ip_hash.includes('198.51'), 'address stored only as a hash');
   await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
-  await site(db, { rooms: 5, phone: '+919800000005', maxRooms: 5 });
+  await site(db, { rooms: 3, phone: '+919800000005', maxRooms: 3 });
 });
 
 test('website_checkout: the same checkout twice returns the same unpaid booking', async () => {
@@ -138,4 +139,44 @@ test('guest_payment_order: only for an unpaid booking whose hold is still runnin
   assert.equal(await asServer(db, (tx) => one(tx, 'select public.guest_payment_order($1, $2) o', [b.code, '00000000-0000-4000-8000-000000000000'])).then((x) => x.o), null, 'wrong token');
   await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
   assert.equal(await get(), null, 'hold ran out');
+});
+
+// ---- 0020: unpaid holds may take at most half of a room type (rounded up), whoever makes them
+const siteAt = (db, { rooms = 1, ip, phone, room = ID.riverView, hotel = ID.riverbend, from = 40, to = 41 }) => asServer(db, (tx) => one(tx,
+  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, 2, 0, null, null, 2, $6, 10)`,
+  [hotel, day(from), day(to), JSON.stringify([{ room_type_id: room, rooms }]), JSON.stringify({ full_name: 'Test Guest', phone }), ip]));
+
+test('hold cap per room type: many visitors together can hold only half the rooms; expiry frees them', async () => {
+  const db = await freshDb();
+  for (let i = 1; i <= 4; i++) await siteAt(db, { ip: `203.0.113.${i}`, phone: `+91980000010${i}` }); // 4 of 8
+  await assert.rejects(siteAt(db, { ip: '203.0.113.9', phone: '+919800000109' }), /rooms_being_paid/, 'fifth unpaid hold refused');
+  await assert.rejects(siteAt(db, { rooms: 2, ip: '203.0.113.8', phone: '+919800000108', from: 40, to: 42 }), /rooms_being_paid/, 'overlapping night counts');
+  await siteAt(db, { rooms: 4, ip: '203.0.113.7', phone: '+919800000107', from: 41, to: 42 }); // next night is separate
+  await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
+  assert.ok((await siteAt(db, { rooms: 4, ip: '203.0.113.9', phone: '+919800000109' })).id, 'free again after the holds run out');
+});
+
+test('hold cap per room type: a room type with 1 room can still be held once; other room types unaffected', async () => {
+  const db = await freshDb();
+  await db.query(`update public.room_types set room_count = 1 where id = '22222222-2222-4222-8222-000000000022'`); // Treehouse: 1 room
+  const tree = { room: '22222222-2222-4222-8222-000000000022', hotel: ID.kali };
+  assert.ok((await siteAt(db, { ...tree, ip: '203.0.113.1', phone: '+919800000201' })).id, 'the only room can be held');
+  await assert.rejects(siteAt(db, { ...tree, ip: '203.0.113.2', phone: '+919800000202' }), /rooms_being_paid|not_available/);
+  assert.equal(await one(db, 'select public.max_unpaid_rooms(1) n').then((r) => r.n), 1);
+  assert.equal(await one(db, 'select public.max_unpaid_rooms(24) n').then((r) => r.n), 12);
+  assert.equal(await one(db, 'select public.max_unpaid_rooms(7) n').then((r) => r.n), 4);
+  await siteAt(db, { rooms: 4, ip: '203.0.113.3', phone: '+919800000203' });
+  assert.ok((await siteAt(db, { room: ID.family, rooms: 2, ip: '203.0.113.4', phone: '+919800000204' })).id, 'Family rooms have their own cap');
+});
+
+test('hold cap per room type: paid bookings are not capped; a held guest can still pay', async () => {
+  const db = await freshDb();
+  const held = [];
+  for (let i = 1; i <= 4; i++) held.push(await siteAt(db, { ip: `203.0.113.${i}`, phone: `+91980000030${i}` }));
+  // Paying turns a hold into a booking: the cap frees up and the paid rooms stay booked.
+  await db.query(`select public.attach_payment_order($1, 'order_T1')`, [held[0].id]);
+  const r = await one(db, `select public.confirm_booking_payment('order_T1', 'pay_T1', $1) r`, [held[0].total_paise]);
+  assert.equal(r.r, 'confirmed');
+  assert.ok((await siteAt(db, { ip: '203.0.113.9', phone: '+919800000309' })).id, 'one more unpaid hold fits after a payment');
+  await assert.rejects(siteAt(db, { ip: '203.0.113.8', phone: '+919800000308' }), /rooms_being_paid/);
 });

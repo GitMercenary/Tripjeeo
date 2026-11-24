@@ -1,5 +1,5 @@
 // Map SQL rule errors (raise exception '<code>') to HTTP.
-const CONFLICT = ['not_available'];
+const CONFLICT = ['not_available', 'rooms_being_paid'];
 const FORBIDDEN = ['forbidden', 'staff_toggles_only'];
 
 export function httpStatusFor(message: string | undefined): number {

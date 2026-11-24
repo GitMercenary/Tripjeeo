@@ -72,6 +72,8 @@ export function checkoutErrorMessage(code: string | undefined): string {
       return 'You can book up to 10 rooms online at once. For a bigger group, message us on WhatsApp.';
     case 'too_many_attempts':
       return 'Too many tries from this device. Please wait a few minutes and try again.';
+    case 'rooms_being_paid':
+      return 'Other guests are paying for these rooms right now. Try again in a few minutes, or pick fewer rooms.';
     case 'too_many_pending':
       return 'You already have unpaid bookings waiting. Finish or let them run out (10 minutes), then try again.';
     case 'guest_details_required':
