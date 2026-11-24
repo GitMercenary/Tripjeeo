@@ -1,6 +1,6 @@
 # Architecture
 
-**BLUF:** One Postgres database holds one room count per room type per night. Website holds, walk-in blocks and closures all change that count through SQL functions that lock the room type first. Razorpay's webhook is the only thing that confirms a paid booking. Reception works offline through an outbox whose actions are idempotent.
+**BLUF:** One Postgres database holds one room count per room type per night. Website holds, walk-in blocks and closures all change that count through SQL functions that lock the room type first. Razorpay's webhook is the only thing that confirms a paid booking. Hotels keep their rooms in their own Google Sheets; Sync reads them and online bookings are written back. (The reception app was removed in Nov 2026.)
 
 Source of truth for scope: `bat-brain/clients/sadik-sultanavar/PLAN-2026-11-06.md` + scope v2 (2026-048).
 
@@ -77,17 +77,19 @@ closed  = closure block on the type or whole hotel, or room type inactive
 4. WhatsApp to guest + reception + owner only on `confirmed` (happens once). If the guest's phone dies after paying, nothing changes: Razorpay calls us directly.
 5. DB error → 500 → Razorpay retries; the SQL is idempotent.
 
-## 5. Walk-in + offline outbox (reception)
+## 5. Hotels' rooms: Google Sheets (the reception app was removed)
 
-- Every desk action (block, close dates, check-in, no-show) gets a `client_op_id` (uuid) **when tapped**, and goes into IndexedDB (`src/lib/outbox.ts`) first.
-- Replay: on load, on the `online` event, and every 30 s. Oldest first. `POST /api/reception/ops` → `create_block` / `close_dates` / `set_booking_status`.
-- **Idempotent:** `blocks.client_op_id` is UNIQUE and checked under the same room-type lock. Replaying an op 3× creates 1 block. Repeating a status move is a no-op.
-- Response handling: 2xx → remove from outbox · 4xx rule error → remove + tell the desk · 401 / 5xx / no network → keep, retry later. Screen shows "N actions waiting for signal".
-- **Honest limit (scope v2 p.3):** an offline block is replayed with `p_queued_at`. If an online guest took the room meanwhile, the block is still saved with `conflict = true` (so it stops retrying), audit action `block.conflict`, and it shows in the owner's "Needs you". Sadik decides who gets the room. Online blocks over capacity just fail.
-- Service worker `public/reception-sw.js` (scope `/reception`): app shell cache-first; `/api/reception/today` network-first with the last saved JSON as fallback. POSTs are never cached.
-- Reception releases only its **own** blocks, **same day** (IST). Owner/staff release any block with a reason.
+- Each hotel marks rooms taken (walk-ins, agents, maintenance) in its own Google Sheet. Sync reads the counts into
+  `sheet_taken`; paid online bookings are written back into the sheet (`sheet_writes`, see `supabase/sheet-demo/README.md`).
+- The owner sees everything in the admin: Bookings (cancel + refund), Today (arrivals / departures), Availability (30 days),
+  and what is still owed to the hotel sheets on the Overview.
+- The reception app (`/reception`, offline outbox, service worker) was removed in Nov 2026. The database still has the
+  `reception` role, `blocks` and the desk functions (`create_block`, `close_dates`, `set_booking_status`); they are unused
+  by the app and kept so no migration is needed. They can be dropped later in a migration.
 
 ## 6. Roles matrix (enforced in Postgres, not in the UI)
+
+The Reception column is what the database still allows; there is no reception app or login any more.
 
 | Action | Guest (server) | Reception (own hotel) | Staff | Owner (Sadik) |
 |---|---|---|---|---|
@@ -104,7 +106,7 @@ closed  = closure block on the type or whole hotel, or room type inactive
 | Refunds, payouts, audit log | — | ❌ (not visible) | ❌ | ✅ |
 
 - Mechanism: RLS policies (`0003_rls.sql`) for reads; writes to bookings/blocks only via SECURITY DEFINER functions that check `my_role()` / `my_hotel_id()`; staff limits via triggers; server-only functions (`create_hold`, `create_pending_booking`, `confirm_booking_payment`, `mark_refund_processed`) are not executable by `authenticated`.
-- `src/proxy.ts` only redirects the wrong role away from `/admin` / `/reception`. It is not the security boundary.
+- `src/proxy.ts` only redirects the wrong role away from `/admin`. It is not the security boundary.
 - Deactivating a profile (`is_active = false`) cuts access on the next request.
 - Reception can read its room types incl. prices (they are public on the website anyway) but cannot change them.
 
@@ -119,13 +121,11 @@ closed  = closure block on the type or whole hotel, or room type inactive
 | Surface | Budget | How |
 |---|---|---|
 | Guest first screen | **< 3 s on slow 3G** | Server-rendered HTML (home ≈ 8 KB, ≈ 2.4 KB gzip), system fonts, no web fonts, no video, images via `next/image` (AVIF/WebP, lazy), only GA4 + Meta pixel. Home is ISR-cached (60 s). |
-| Reception | **< 2 MB data / day** | Installable PWA, shell cached once; `/api/reception/today` returns no photos, no money (a few KB); outbox replay is tiny JSON; new-booking alerts on WhatsApp, not polling. |
 
 - ⚠️ Measured 6-Nov skeleton: hydration JS on the guest home ≈ 178 KB gzip (React + Next runtime). Paint doesn't wait for it, but measure on a throttled phone in test week (1–8 Dec) and keep client components to the checkout page.
 
 ## 9. Not built yet (build phase 14 Nov – 1 Dec)
 
 - Guest: search results by dates, checkout form + Razorpay Checkout, PDF invoice, car request form, guest phone-OTP lookup.
-- Reception: Calendar (− / +), walk-in sheet, Bookings tab, "New" dot UI.
-- Admin: all screens; move dates / change room (needs an availability check that excludes the booking itself); payout calculation job; Excel export.
+- Admin: move dates / change room (needs an availability check that excludes the booking itself); payout calculation job; Excel export.
 - Ops: pg_cron for `expire_holds()` + abandoned checkouts, rate limiting on `/api/checkout`, uptime alert, generated Supabase types.

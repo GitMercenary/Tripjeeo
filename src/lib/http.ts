@@ -34,7 +34,7 @@ export function publicError(message: string | undefined, where: string): string 
 }
 
 /**
- * Logged-in staff actions (refund, sync, reception ops) must come from our own pages. Browsers always send
+ * Logged-in staff actions (refund, sync, sheet retry) must come from our own pages. Browsers always send
  * Origin on POST, so a request started by another website is refused even if the login cookie rides along.
  */
 export function sameOrigin(req: Request): boolean {

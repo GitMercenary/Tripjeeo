@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const WHO: Record<string, string> = {
   booking_confirmed_guest: 'To the guest',
-  booking_new_reception: 'To reception',
+  booking_new_reception: 'To the hotel',
   booking_new_owner: 'To the owner',
   needs_attention_owner: 'To the owner',
   car_request_owner: 'To the owner',

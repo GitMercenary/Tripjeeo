@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db';
 import { whatsapp, type WhatsAppTemplate } from '@/lib/whatsapp';
 import { waText } from '@/lib/messages';
 
-// The message log (table `outbox`). Not to be confused with lib/outbox.ts, the reception desk's offline queue.
+// The message log (table `outbox`).
 export type MessageRow = {
   id: string; at: string; channel: 'whatsapp' | 'email'; to_addr: string; template: string;
   subject: string | null; body: string; html: string | null; booking_code: string | null; status: 'saved' | 'sent' | 'failed';

@@ -1,4 +1,4 @@
-// Role guard for /reception and /admin (Next 16 "proxy", formerly middleware).
+// Role guard for /admin (Next 16 "proxy", formerly middleware).
 // Optimistic check only: it refreshes the Supabase session cookie and redirects the wrong role away.
 // The real guard is Postgres RLS + the SQL functions; never rely on this file for security.
 import { NextResponse, type NextRequest } from 'next/server';
@@ -6,7 +6,6 @@ import { createServerClient } from '@supabase/ssr';
 
 const AREAS = [
   { prefix: '/admin', login: '/admin/login', roles: ['owner', 'staff'] },
-  { prefix: '/reception', login: '/reception/login', roles: ['reception', 'owner'] },
 ] as const;
 
 export async function proxy(req: NextRequest) {
@@ -24,7 +23,7 @@ export async function proxy(req: NextRequest) {
   };
   if (!url || !key) {
     // Local demo (`next dev`, no Supabase keys): no logins exist, so the admin opens directly. Never in production.
-    if (process.env.NODE_ENV === 'development' && area.prefix === '/admin') return NextResponse.next();
+    if (process.env.NODE_ENV === 'development') return NextResponse.next();
     return toLogin('not-configured');
   }
 
@@ -50,5 +49,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/reception/:path*', '/admin', '/reception'],
+  matcher: ['/admin/:path*', '/admin'],
 };

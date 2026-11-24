@@ -35,10 +35,6 @@ const nextConfig: NextConfig = {
       { source: '/:path*', headers: security },
       // Pages with the secret booking token in the URL send no referrer at all.
       { source: '/booking/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
-      {
-        source: '/reception-sw.js',
-        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
-      },
     ];
   },
 };

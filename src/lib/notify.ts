@@ -21,7 +21,7 @@ const ownerNumber = () => env('WHATSAPP_OWNER_NUMBER') ?? (stubAllowed() ? '+91 
 
 const load = async (orderId: string) => (await rpc<NotifyData | null>('notify_data', { p_order_id: orderId })).data;
 
-/** Guest (WhatsApp + email) + reception + owner, at the same moment. Failures never break the payment. */
+/** Guest (WhatsApp + email) + the hotel + owner, at the same moment. Failures never break the payment. */
 export async function notifyBookingConfirmed(orderId: string) {
   const b = await load(orderId);
   if (!b) return;

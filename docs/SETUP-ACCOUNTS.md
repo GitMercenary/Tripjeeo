@@ -22,7 +22,7 @@ Store every secret in BAT Vault (vault.kineticxhub.com). Never in chat, WhatsApp
    npx supabase db push            # runs supabase/migrations/*
    ```
    Sample data (test project only, never production): paste `supabase/seed.sql` into SQL Editor → Run.
-4. **Phone OTP** (reception + admin login): Authentication → Providers → Phone → enable. Needs an SMS provider account (Twilio, MessageBird, Vonage or Textlocal) **or** a "Send SMS" auth hook (e.g. MSG91 / WhatsApp OTP template). India SMS needs DLT registration: pick the provider with Sadik before 1-Dec. ⚠️ Not decided yet.
+4. **Phone OTP** (only if the admin login goes back to phone codes): Authentication → Providers → Phone → enable. Needs an SMS provider account (Twilio, MessageBird, Vonage or Textlocal) **or** a "Send SMS" auth hook (e.g. MSG91 / WhatsApp OTP template). India SMS needs DLT registration: pick the provider with Sadik before 1-Dec. ⚠️ Not decided yet.
 5. Storage → New bucket `hotel-photos` (public read).
 6. Optional: Database → Extensions → `pg_cron`, then schedule `select public.expire_holds();` every 5 min (housekeeping only).
 
@@ -35,7 +35,7 @@ insert into public.profiles (id, role, full_name, phone)
 select id, 'owner', 'Sadik', phone from auth.users where phone = '91XXXXXXXXXX';
 ```
 
-After that, Sadik adds reception logins from the admin (build phase) or the same way with `role = 'reception', hotel_id = '<hotel uuid>'`.
+There are no reception logins any more: the hotels work in their own Google Sheets.
 
 ## 2. Vercel project (team `bat19`)
 

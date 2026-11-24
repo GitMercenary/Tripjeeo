@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { requireEnv } from '@/lib/env';
 
 /**
- * Logged-in staff (owner / staff / reception) in Server Components, Route Handlers, Server Actions.
+ * Logged-in staff (owner / staff) in Server Components, Route Handlers, Server Actions.
  * Uses the anon key + the user's session cookie → RLS applies.
  */
 export async function createUserClient() {

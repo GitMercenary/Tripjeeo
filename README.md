@@ -5,7 +5,8 @@
 - Working name only. Brand name, colours, logo: **one file**, `src/config/brand.ts` (+ `public/brand/`).
 - Stack: Next.js 16 (App Router, TS) · Supabase (Postgres, phone-OTP auth, Storage, RLS) · Razorpay · WhatsApp Cloud API.
 - Hosting target: Vercel `bom1` + Supabase `ap-south-1` (Mumbai).
-- Three apps, one backend: guest site `/` · reception PWA `/reception` · owner admin `/admin`.
+- Two apps, one backend: guest site `/` · owner admin `/admin` (Bookings, Today, Availability, cancel + refund).
+  The hotels keep their rooms in their own Google Sheets (see `supabase/sheet-demo/README.md`); the old reception app was removed.
 
 ## Run it
 
@@ -36,9 +37,9 @@ npm run build
 | `supabase/seed.sql` | Sample hotels from the mockups (not real data) |
 | `tests/db/` | PGlite tests of the SQL (availability, last-room race, holds, offline idempotency, RLS) |
 | `src/config/brand.ts` | Brand: name, colours, logo |
-| `src/proxy.ts` | Role guard for `/reception` and `/admin` (Next 16 "proxy" = old middleware) |
+| `src/proxy.ts` | Role guard for `/admin` (Next 16 "proxy" = old middleware) |
 | `src/lib/razorpay.ts` · `src/app/api/razorpay/webhook/route.ts` | HMAC check + idempotent confirm |
-| `src/lib/outbox.ts` · `public/reception-sw.js` | Reception offline outbox + service worker |
+| `src/app/admin/` · `src/lib/adminBookings.ts` · `src/lib/adminAvailability.ts` | Owner admin pages |
 | `docs/ARCHITECTURE.md` | Data model, flows, roles matrix, network budgets |
 | `docs/SETUP-ACCOUNTS.md` | Accounts and keys Arsalan creates, where each value goes, GitHub repo command |
 

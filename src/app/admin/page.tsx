@@ -18,15 +18,14 @@ export default async function AdminHome() {
   const owed = await sheetOwed();
 
   // Counts read with the owner's session → RLS decides what is visible. Not available in the local demo.
-  let counts: { cancelAsks: number; attention: number; conflicts: number } | null = null;
+  let counts: { cancelAsks: number; attention: number } | null = null;
   if (isSupabaseConfigured()) {
     const db = await createUserClient();
-    const [a, b, c] = await Promise.all([
+    const [a, b] = await Promise.all([
       db.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'cancel_requested'),
       db.from('bookings').select('id', { count: 'exact', head: true }).not('needs_attention', 'is', null),
-      db.from('blocks').select('id', { count: 'exact', head: true }).eq('conflict', true).is('released_at', null),
     ]);
-    counts = { cancelAsks: a.count ?? 0, attention: b.count ?? 0, conflicts: c.count ?? 0 };
+    counts = { cancelAsks: a.count ?? 0, attention: b.count ?? 0 };
   }
 
   return (
@@ -47,7 +46,6 @@ export default async function AdminHome() {
           <div className="grid">
             <div className="card"><strong>{counts.cancelAsks}</strong> cancel requests</div>
             <div className="card"><strong>{counts.attention}</strong> payments to check</div>
-            <div className="card"><strong>{counts.conflicts}</strong> walk-in clashes</div>
           </div>
         </>
       )}
