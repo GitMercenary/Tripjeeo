@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { env } from '@/lib/env';
 import { GoogleError, parseKey, readTabs, tabNames } from '@/lib/google';
+import { sheetSource } from '@/lib/sheetSource';
 
 /**
  * The owner's Google Sheet = the resort catalog. Two tabs:
@@ -11,8 +12,8 @@ import { GoogleError, parseKey, readTabs, tabNames } from '@/lib/google';
  *   Rooms:   resort, room, description, rooms, max_guests, weekday_price, weekend_price, extra_adult,
  *            meals, photos, sort, active
  * Prices in rupees. Lists (amenities, photos) separated by ";" / "|" or new lines.
- * Private sheet: read with the Google robot key (GOOGLE_SERVICE_ACCOUNT_KEY); the sheet is shared only with the robot
- * email (Viewer is enough). Without the key, the old way still works: shared "Anyone with the link can view", read as CSV.
+ * Private sheet: read ONLY with the Google robot key (GOOGLE_SERVICE_ACCOUNT_KEY); the sheet is shared only with the robot
+ * email (Editor, because bookings are written back). Never "Anyone with the link": without the key the sync stops (sheetSource).
  * It must never hold guest data.
  * Without GOOGLE_SHEET_ID (local dev) the same two tabs are read from supabase/sheet-demo/*.csv (test data).
  */
@@ -156,24 +157,9 @@ async function privateSheet(id: string, raw: string): Promise<Sheet> {
 
 /** Fetches the sheet (or the demo CSVs in local dev). Throws a readable message when it can't. */
 export async function loadSheet(): Promise<Sheet> {
-  const id = env('GOOGLE_SHEET_ID');
-  if (id) {
-    if (!/^[\w-]{20,}$/.test(id)) throw new Error('GOOGLE_SHEET_ID looks wrong: use the long id from the sheet link');
-    const raw = env('GOOGLE_SERVICE_ACCOUNT_KEY');
-    if (raw) return privateSheet(id, raw);
-    const tab = async (name: string) => {
-      const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`;
-      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      const body = await res.text();
-      if (!res.ok || body.trimStart().startsWith('<')) {
-        throw new Error(`Could not read the "${name}" tab. Check the tab name and that the sheet is shared "Anyone with the link can view".`);
-      }
-      return body;
-    };
-    const [resorts, rooms] = await Promise.all([tab('Resorts'), tab('Rooms')]);
-    return readSheet(resorts, rooms, 'google-sheet');
-  }
-  if (process.env.NODE_ENV === 'production' && env('LOCAL_DB') !== '1') throw new Error('GOOGLE_SHEET_ID is not set');
+  const src = sheetSource(env('GOOGLE_SHEET_ID'), env('GOOGLE_SERVICE_ACCOUNT_KEY'),
+    process.env.NODE_ENV === 'production' && env('LOCAL_DB') !== '1');
+  if (src.kind === 'google') return privateSheet(src.id, src.rawKey);
   const dir = join(/* turbopackIgnore: true */ process.cwd(), 'supabase', 'sheet-demo');
   const [resorts, rooms] = await Promise.all([readFile(join(dir, 'Resorts.csv'), 'utf8'), readFile(join(dir, 'Rooms.csv'), 'utf8')]);
   return readSheet(resorts, rooms, 'demo-csv');

@@ -73,6 +73,23 @@ There are no reception logins any more: the hotels work in their own Google Shee
 
 3. Create + get approval for templates named in `src/lib/whatsapp.ts`: `booking_confirmed_guest`, `booking_new_reception`, `booking_new_owner`, `needs_attention_owner`, `car_request_owner`. Until the env vars exist, messages are only logged.
 
+## 4b. Google Sheets (private, key only)
+
+The sheets are **never** shared "Anyone with the link". The website reads and writes them only with a Google
+service account ("robot") key.
+
+1. Google Cloud (Sadik's account) → create a service account → **Keys → Add key → JSON**. Turn on the Google Sheets API.
+2. Send the .json file to Arsalan through Vault (never chat or email). Arsalan pastes the whole file into Vercel:
+
+| Value | Goes to |
+|---|---|
+| The whole service account .json file | `GOOGLE_SERVICE_ACCOUNT_KEY` |
+| The long id from the owner's sheet link (`/d/<id>/`) | `GOOGLE_SHEET_ID` |
+
+3. Share the owner's sheet and every hotel's availability sheet with the key's `client_email` as **Editor**
+   (bookings are written back). Remove "Anyone with the link" if it was on.
+4. Without the key, "Sync now" stops with "Google key is not set in Vercel". Nothing is changed.
+
 ## 5. GitHub (private repo, Arsalan runs this)
 
 Nothing was pushed. When ready:
@@ -92,5 +109,6 @@ gh repo view arsalan507/dandeli-booking --json visibility   # must say PRIVATE
 - [ ] Owner profile bootstrapped
 - [ ] Vercel project in `bat19`, env vars set
 - [ ] Razorpay test keys + webhook secret + webhook URL
+- [ ] Google key (via Vault) + sheet id in Vercel, sheets shared with the key email only
 - [ ] WhatsApp number, token, 5 templates approved
 - [ ] Private GitHub repo created by Arsalan
