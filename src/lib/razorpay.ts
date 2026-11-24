@@ -39,17 +39,75 @@ export function parsePaymentEvent(body: unknown): PaymentEvent | null {
   return { event: e.event, orderId, paymentId: pay.id, amountPaise: amount };
 }
 
+export type RefundEvent = { event: 'refund.processed' | 'refund.failed'; razorpayRefundId: string; ourRefundId: string | null; ok: boolean };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** refund.processed / refund.failed → which of our refund rows (receipt or notes.refund_id = our id) and the result. */
+export function parseRefundEvent(body: unknown): RefundEvent | null {
+  const e = body as { event?: string; payload?: { refund?: { entity?: { id?: string; receipt?: string | null; notes?: Record<string, unknown> | unknown[] } } } };
+  if (e?.event !== 'refund.processed' && e?.event !== 'refund.failed') return null;
+  const rf = e.payload?.refund?.entity;
+  if (!rf?.id || typeof rf.id !== 'string') return null;
+  const notes = rf.notes && !Array.isArray(rf.notes) ? rf.notes : {};
+  const ours = [rf.receipt, notes.refund_id].find((v): v is string => typeof v === 'string' && UUID.test(v)) ?? null;
+  return { event: e.event, razorpayRefundId: rf.id, ourRefundId: ours, ok: e.event === 'refund.processed' };
+}
+
+export type RazorpayRefund = { id: string; receipt?: string | null; status?: string; notes?: Record<string, unknown> | unknown[] };
+
+/** Our refund already made on Razorpay (receipt or notes.refund_id = our id), ignoring ones that failed. */
+export function findOurRefund(items: RazorpayRefund[], refundId: string): RazorpayRefund | null {
+  return items.find((it) => {
+    if (it.status === 'failed') return false;
+    const notes = it.notes && !Array.isArray(it.notes) ? it.notes : {};
+    return it.receipt === refundId || notes.refund_id === refundId;
+  }) ?? null;
+}
+
+export type SendOnceResult =
+  | { kind: 'already_sent'; razorpayRefundId: string }
+  | { kind: 'sent'; razorpayRefundId: string }
+  | { kind: 'check_failed' }
+  | { kind: 'send_failed' };
+
+/**
+ * One refund send, never twice: first ask Razorpay if this refund was already made (an earlier try may have
+ * timed out after the money went). Found → no send. Razorpay can't answer → no send (better wait than pay twice).
+ */
+export async function sendOnce(
+  refundId: string,
+  deps: { list: () => Promise<RazorpayRefund[]>; create: () => Promise<{ id: string }> },
+): Promise<SendOnceResult> {
+  let items: RazorpayRefund[];
+  try {
+    items = await deps.list();
+  } catch (e) {
+    console.error('[refund-send] check', e);
+    return { kind: 'check_failed' };
+  }
+  const found = findOurRefund(items, refundId);
+  if (found) return { kind: 'already_sent', razorpayRefundId: found.id };
+  try {
+    return { kind: 'sent', razorpayRefundId: (await deps.create()).id };
+  } catch (e) {
+    console.error('[refund-send] razorpay', e);
+    return { kind: 'send_failed' };
+  }
+}
+
 type Keys = { keyId: string; keySecret: string };
 
-async function call<T>(keys: Keys, path: string, body: unknown): Promise<T> {
+async function call<T>(keys: Keys, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
-    method: 'POST',
+    method: body === undefined ? 'GET' : 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: 'Basic ' + Buffer.from(`${keys.keyId}:${keys.keySecret}`).toString('base64'),
     },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Razorpay ${path} ${res.status}: ${await res.text()}`);
   return (await res.json()) as T;
@@ -74,4 +132,11 @@ export function createRefund(keys: Keys, paymentId: string, amountPaise: number,
     notes,
     ...(receipt ? { receipt } : {}),
   });
+}
+
+/** All refunds already made on one payment (to check before sending again). */
+export async function listRefunds(keys: Keys, paymentId: string): Promise<RazorpayRefund[]> {
+  const r = await call<{ items?: RazorpayRefund[] }>(keys, `/payments/${encodeURIComponent(paymentId)}/refunds?count=100`);
+  if (!Array.isArray(r.items)) throw new Error('Razorpay refunds list: no items');
+  return r.items;
 }

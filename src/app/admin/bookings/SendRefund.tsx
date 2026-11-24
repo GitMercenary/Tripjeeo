@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   refund_not_sendable: 'This refund has no online payment to send back. Refund the guest by hand.',
   refund_not_found: 'This refund no longer exists. Reload the page.',
   razorpay_refund_failed: 'Razorpay did not send the money. Try again later or refund from the Razorpay dashboard.',
+  razorpay_check_failed: 'Could not check with Razorpay. Nothing was sent. Try again in a minute.',
   forbidden: 'Only the owner can send refunds. Log in again.',
   login: 'Your login ran out. Log in again.',
 };

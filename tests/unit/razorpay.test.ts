@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { parsePaymentEvent, verifyPaymentSignature, verifyWebhookSignature } from '../../src/lib/razorpay.ts';
+import { findOurRefund, parsePaymentEvent, parseRefundEvent, sendOnce, verifyPaymentSignature, verifyWebhookSignature } from '../../src/lib/razorpay.ts';
 
 const secret = 'test_webhook_secret_not_real';
 const body = JSON.stringify({
@@ -44,4 +44,53 @@ test('parsePaymentEvent: payment.captured and order.paid confirm; others ignored
   assert.equal(parsePaymentEvent({ event: 'payment.failed', payload: {} }), null);
   assert.equal(parsePaymentEvent({ event: 'payment.captured', payload: {} }), null);
   assert.equal(parsePaymentEvent(null), null);
+});
+
+// ---- refunds: never send twice, and read Razorpay's refund messages
+const OUR = '55555555-5555-4555-8555-000000000001';
+
+test('findOurRefund: matches our receipt (or notes.refund_id), ignores failed ones and others', () => {
+  assert.equal(findOurRefund([{ id: 'rfnd_X', receipt: 'other' }, { id: 'rfnd_A', receipt: OUR, status: 'processed' }], OUR)?.id, 'rfnd_A');
+  assert.equal(findOurRefund([{ id: 'rfnd_B', receipt: null, notes: { refund_id: OUR }, status: 'pending' }], OUR)?.id, 'rfnd_B');
+  assert.equal(findOurRefund([{ id: 'rfnd_F', receipt: OUR, status: 'failed' }], OUR), null);
+  assert.equal(findOurRefund([], OUR), null);
+});
+
+test('sendOnce: already on Razorpay (earlier try timed out) → marked sent, no second send', async () => {
+  let creates = 0;
+  const r = await sendOnce(OUR, {
+    list: async () => [{ id: 'rfnd_A', receipt: OUR, status: 'processed' }],
+    create: async () => { creates++; return { id: 'rfnd_NEW' }; },
+  });
+  assert.deepEqual(r, { kind: 'already_sent', razorpayRefundId: 'rfnd_A' });
+  assert.equal(creates, 0);
+});
+
+test('sendOnce: not on Razorpay → sent once; only a failed one there → sent again', async () => {
+  let creates = 0;
+  const create = async () => { creates++; return { id: 'rfnd_NEW' }; };
+  assert.deepEqual(await sendOnce(OUR, { list: async () => [], create }), { kind: 'sent', razorpayRefundId: 'rfnd_NEW' });
+  assert.deepEqual(await sendOnce(OUR, { list: async () => [{ id: 'rfnd_F', receipt: OUR, status: 'failed' }], create }),
+    { kind: 'sent', razorpayRefundId: 'rfnd_NEW' });
+  assert.equal(creates, 2);
+});
+
+test('sendOnce: Razorpay cannot answer the check → nothing is sent; send error → send_failed', async () => {
+  let creates = 0;
+  const r = await sendOnce(OUR, { list: async () => { throw new Error('timeout'); }, create: async () => { creates++; return { id: 'x' }; } });
+  assert.deepEqual(r, { kind: 'check_failed' });
+  assert.equal(creates, 0);
+  assert.deepEqual(await sendOnce(OUR, { list: async () => [], create: async () => { throw new Error('timeout'); } }), { kind: 'send_failed' });
+});
+
+test('parseRefundEvent: refund.processed / refund.failed, our id from receipt or notes; others ignored', () => {
+  const ev = (event: string, entity: unknown) => ({ event, payload: { refund: { entity } } });
+  assert.deepEqual(parseRefundEvent(ev('refund.processed', { id: 'rfnd_A', receipt: OUR })),
+    { event: 'refund.processed', razorpayRefundId: 'rfnd_A', ourRefundId: OUR, ok: true });
+  assert.deepEqual(parseRefundEvent(ev('refund.failed', { id: 'rfnd_A', receipt: null, notes: { refund_id: OUR } })),
+    { event: 'refund.failed', razorpayRefundId: 'rfnd_A', ourRefundId: OUR, ok: false });
+  assert.equal(parseRefundEvent(ev('refund.processed', { id: 'rfnd_A', receipt: 'not-a-uuid' }))?.ourRefundId, null);
+  assert.equal(parseRefundEvent(ev('refund.created', { id: 'rfnd_A' })), null);
+  assert.equal(parseRefundEvent(ev('refund.processed', {})), null);
+  assert.equal(parsePaymentEvent(ev('refund.processed', { id: 'rfnd_A' })), null);
 });

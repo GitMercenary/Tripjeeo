@@ -43,3 +43,57 @@ test('refund send: only the owner; nothing to send without an online payment', a
   await db.query(`update refunds set razorpay_payment_id = null where id = $1`, [id]);
   await rejects(claim(db, id), 'refund_not_sendable');
 });
+
+// ---- Razorpay's webhook: refund.processed / refund.failed update the line (apply_refund_event)
+const event = (q, id, rfnd, ok) => one(q, 'select * from public.apply_refund_event($1, $2, $3)', [id, rfnd, ok]);
+
+test('refund webhook: processed → sent; failed → failed (Send button comes back); repeats change nothing', async () => {
+  const { db, id } = await pendingRefund();
+  let r = await event(db, id, 'rfnd_A', true);
+  assert.equal(r.status, 'processed');
+  assert.equal(r.razorpay_refund_id, 'rfnd_A');
+  r = await event(db, id, 'rfnd_A', true);
+  assert.equal(r.status, 'processed');
+  r = await event(db, id, 'rfnd_A', false);
+  assert.equal(r.status, 'failed');
+  assert.ok(await claim(db, id)); // owner may send again
+});
+
+test('refund webhook: "processed" fixes a line we marked failed after a timeout', async () => {
+  const { db, id } = await pendingRefund();
+  await claim(db, id);
+  await db.query(`select public.mark_refund_processed($1, null, false)`, [id]); // timeout → failed
+  const r = await event(db, null, 'rfnd_A', true).catch(() => null); // unknown by rfnd id alone
+  assert.equal(r?.id ?? null, null);
+  const fixed = await event(db, id, 'rfnd_A', true); // found by our id (receipt)
+  assert.equal(fixed.status, 'processed');
+  await rejects(claim(db, id), 'refund_already_sent');
+});
+
+test('refund webhook: a late "failed" about an older try never undoes the newer sent refund', async () => {
+  const { db, id } = await pendingRefund();
+  await event(db, id, 'rfnd_OLD', false);
+  await event(db, id, 'rfnd_NEW', true);
+  const r = await event(db, id, 'rfnd_OLD', false);
+  assert.equal(r.status, 'processed');
+  assert.equal(r.razorpay_refund_id, 'rfnd_NEW');
+  // also found by Razorpay's id alone
+  assert.equal((await event(db, null, 'rfnd_NEW', true)).id, id);
+});
+
+test('refund send: a timeout "failed" mark never overwrites a refund the webhook already confirmed', async () => {
+  const { db, id } = await pendingRefund();
+  await claim(db, id);
+  await event(db, id, 'rfnd_A', true); // webhook came first
+  const r = await one(db, `select * from public.mark_refund_processed($1, null, false)`, [id]);
+  assert.equal(r.status, 'processed');
+  assert.equal(r.razorpay_refund_id, 'rfnd_A');
+});
+
+test('refund: claim released when the Razorpay check failed; webhook step is server-only', async () => {
+  const { db, id } = await pendingRefund();
+  await claim(db, id);
+  await db.query('select public.release_refund_claim($1)', [id]);
+  assert.ok(await claim(db, id));
+  await rejects(asUser(db, ID.owner, (tx) => event(tx, id, 'rfnd_A', true)), 'permission denied');
+});
