@@ -566,3 +566,5 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .owed-list li{padding:8px 0;border-top:1px solid var(--line)}
 .owed-list .tag{margin-left:4px}
 .owed-why{color:var(--danger);margin-top:2px}
+.send-refund{margin-top:4px;white-space:normal}
+.send-refund .btn{margin-top:2px}

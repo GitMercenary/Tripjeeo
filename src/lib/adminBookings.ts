@@ -21,7 +21,7 @@ export type AdminBooking = {
   arrival_window: string | null; notes: string | null;
   hotel: string; guest: string; phone: string;
   rooms: { name: string; rooms: number }[];
-  refunds: { kind: string; amount_paise: number; status: string }[];
+  refunds: { id: string; kind: string; amount_paise: number; status: string; razorpay_payment_id: string | null }[];
 };
 
 export const LIMIT = 200;
@@ -58,7 +58,7 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
     const db = await createUserClient();
     let q = db.from('bookings').select(
       'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention, arrival_window, notes,'
-      + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(kind, amount_paise, status)');
+      + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(id, kind, amount_paise, status, razorpay_payment_id)');
     if (f.hotel) q = q.eq('hotel_id', f.hotel);
     if (f.status) q = q.eq('status', f.status);
     if (f.to) q = q.lte('check_in', f.to);
@@ -87,7 +87,7 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
             b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, h.name as hotel, g.full_name as guest, g.phone,
             coalesce((select json_agg(json_build_object('name', rt.name, 'rooms', i.rooms) order by rt.name)
                         from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), '[]') as rooms,
-            coalesce((select json_agg(json_build_object('kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status) order by r.created_at)
+            coalesce((select json_agg(json_build_object('id', r.id, 'kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status, 'razorpay_payment_id', r.razorpay_payment_id) order by r.created_at)
                         from public.refunds r where r.booking_id = b.id), '[]') as refunds
        from public.bookings b join public.hotels h on h.id = b.hotel_id join public.guests g on g.id = b.guest_id
       where ($1::uuid is null or b.hotel_id = $1) and ($2::text is null or b.status::text = $2)

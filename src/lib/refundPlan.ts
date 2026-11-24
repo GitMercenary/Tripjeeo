@@ -13,3 +13,14 @@ export function refundPlan(mode: 'razorpay' | 'stub' | 'off', paymentId: string)
   if (mode === 'stub' && paymentId.startsWith('stub_pay_')) return 'fake';
   return 'hold';
 }
+
+export type SendableRefund = { kind: string; amount_paise: number; status: string; razorpay_payment_id: string | null };
+
+/**
+ * "Send refund now" in the admin: only with Razorpay on, only for money still owed (pending, or failed last time),
+ * and only when the booking was paid online (there is a Razorpay payment to refund).
+ */
+export function canSendRefund(mode: 'razorpay' | 'stub' | 'off', r: SendableRefund): boolean {
+  return mode === 'razorpay' && (r.status === 'pending' || r.status === 'failed')
+    && r.kind !== 'none' && r.amount_paise > 0 && !!r.razorpay_payment_id;
+}

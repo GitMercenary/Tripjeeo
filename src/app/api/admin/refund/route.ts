@@ -5,8 +5,8 @@
 // otherwise it stays pending and the owner is told to refund from the Razorpay dashboard.
 import { after, NextResponse } from 'next/server';
 import { createServiceClient, createUserClient } from '@/lib/supabase/server';
-import { createRefund } from '@/lib/razorpay';
-import { paymentsMode, razorpayKeys } from '@/lib/payments';
+import { paymentsMode } from '@/lib/payments';
+import { sendRefund } from '@/lib/refundSend';
 import { httpStatusFor } from '@/lib/db-errors';
 import { forbiddenOrigin, publicError, readJson, sameOrigin, staffUser } from '@/lib/http';
 import { isUuid } from '@/lib/validate';
@@ -73,15 +73,9 @@ export async function POST(req: Request) {
   // Razorpay is not on: the booking is cancelled but the refund stays pending (never marked as sent).
   if (plan === 'hold') return NextResponse.json({ error: 'refund_not_sent' }, { status: 503 });
 
-  const svc = createServiceClient();
-  try {
-    const rp = await createRefund(razorpayKeys(), refund.razorpay_payment_id, refund.amount_paise, { refund_id: refund.id });
-    await svc.rpc('mark_refund_processed', { p_refund_id: refund.id, p_razorpay_refund_id: rp.id, p_ok: true });
-    return NextResponse.json({ ok: true, refunded: refund.amount_paise });
-  } catch (e) {
-    await svc.rpc('mark_refund_processed', { p_refund_id: refund.id, p_razorpay_refund_id: null, p_ok: false });
-    console.error('[refund] razorpay', e);
-    // The booking IS cancelled; only the money transfer failed. The list shows "Refund failed".
-    return NextResponse.json({ error: 'razorpay_refund_failed' }, { status: 502 });
-  }
+  // Razorpay on: same sender as "Send refund now". The booking IS cancelled whatever happens here;
+  // if the money transfer fails the list shows "Refund failed" and the owner can press Send again.
+  const sent = await sendRefund(user, refund.id);
+  if (sent.ok) return NextResponse.json({ ok: true, refunded: sent.refunded });
+  return NextResponse.json({ error: sent.error === 'razorpay_refund_failed' ? sent.error : 'refund_not_sent' }, { status: sent.status });
 }

@@ -65,11 +65,13 @@ export function createOrder(keys: Keys, amountPaise: number, receipt: string, no
   });
 }
 
-/** Only called after the owner's cancel_booking() created a refund row. */
-export function createRefund(keys: Keys, paymentId: string, amountPaise: number, notes: Record<string, string>) {
+/** Only called after the refund row was claimed (claim_refund_send), so one refund row is sent once.
+ *  `receipt` = our refund id, so each Razorpay refund can be matched to its row. */
+export function createRefund(keys: Keys, paymentId: string, amountPaise: number, notes: Record<string, string>, receipt?: string) {
   return call<{ id: string; status: string }>(keys, `/payments/${paymentId}/refund`, {
     amount: amountPaise,
     speed: 'normal',
     notes,
+    ...(receipt ? { receipt } : {}),
   });
 }

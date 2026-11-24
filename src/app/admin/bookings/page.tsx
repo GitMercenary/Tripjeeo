@@ -4,6 +4,9 @@ import { isOwner } from '@/lib/adminAuth';
 import { cleanFilter, listBookings, listHotels, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
 import { CancelBooking } from './CancelBooking';
+import { SendRefund } from './SendRefund';
+import { paymentsMode, type PaymentsMode } from '@/lib/payments';
+import { canSendRefund } from '@/lib/refundPlan';
 
 export const metadata = { title: 'Bookings' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +26,7 @@ const CANCELLABLE = new Set(['pending_payment', 'confirmed', 'checked_in', 'canc
 const day =(d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const nights = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-function Paid({ b }: { b: AdminBooking }) {
+function Paid({ b, mode }: { b: AdminBooking; mode: PaymentsMode }) {
   const refunded = b.refunds.filter((r) => r.kind !== 'none').reduce((s, r) => s + r.amount_paise, 0);
   if (b.paid_paise <= 0) return <span className="tag tag-warn">Not paid</span>;
   return (
@@ -38,6 +41,10 @@ function Paid({ b }: { b: AdminBooking }) {
             : b.refunds.some((r) => r.status === 'pending') ? ' (pending)' : ' (sent)'}
         </div>
       )}
+      {b.refunds.filter((r) => canSendRefund(mode, r)).map((r) => <SendRefund key={r.id} refundId={r.id} amountPaise={r.amount_paise} />)}
+      {mode !== 'razorpay' && b.refunds.some((r) => r.kind !== 'none' && r.amount_paise > 0 && (r.status === 'pending' || r.status === 'failed')) && (
+        <div className="small mute">Refund from Razorpay once payments are on.</div>
+      )}
     </>
   );
 }
@@ -47,6 +54,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const f = cleanFilter(await searchParams);
   const [hotels, list] = await Promise.all([listHotels(), listBookings(f)]);
   const filtered = !!(f.hotel || f.from || f.to || f.status);
+  const mode = paymentsMode();
 
   return (
     <>
@@ -99,7 +107,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     <td>{b.guest}<div className="small mute nowrap">{b.phone}</div></td>
                     <td>{b.hotel}<div className="small mute">{b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')}</div></td>
                     <td className="nowrap">{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
-                    <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} /></div></td>
+                    <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} mode={mode} /></div></td>
                     <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
                   </tr>
                 ))}
