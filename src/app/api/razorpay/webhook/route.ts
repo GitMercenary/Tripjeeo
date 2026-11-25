@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   // Refund sent or failed at Razorpay → our refund line shows what really happened (rules in apply_refund_event).
   const refund = parseRefundEvent(body);
   if (refund) {
-    const { data: row, error: refundError } = await db.rpc('apply_refund_event', {
+    const { data: row, error: refundError } = await db.rpc('refund_event', {
       p_refund_id: refund.ourRefundId, p_razorpay_refund_id: refund.razorpayRefundId, p_ok: refund.ok,
     });
     if (refundError) {
@@ -59,10 +59,13 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: 'db' }, { status: 500 }); // Razorpay retries; safe to repeat
     }
-    const r = row as { id?: string | null; status?: string } | null;
-    const result = r?.id ? `refund:${r.status}` : 'refund:unknown';
+    const r = row as { id?: string | null; status?: string; alert?: string | null; order_id?: string | null } | null;
+    const result = r?.id ? `refund:${r.alert ?? r.status}` : 'refund:unknown';
     if (!r?.id) console.warn('[webhook] refund not ours', refund.razorpayRefundId);
     await note(result);
+    // Money went to the guest twice: the owner is told (once; a retry of this event finds it already flagged).
+    const orderId = r?.order_id;
+    if (r?.alert && orderId) after(() => notifyNeedsAttention(orderId, r.alert as string).catch(() => undefined));
     return NextResponse.json({ ok: true, result });
   }
 

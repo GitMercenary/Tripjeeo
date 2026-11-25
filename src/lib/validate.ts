@@ -64,6 +64,8 @@ export function checkoutErrorMessage(code: string | undefined): string {
     case 'past_dates':
     case 'stay_too_long':
       return 'These dates can no longer be booked. Go back and pick new dates.';
+    case 'too_far_ahead':
+      return 'You can book up to one year ahead. Go back and pick dates within the next 12 months.';
     case 'too_many_guests':
       return 'That is more guests than these rooms can take. Add a room or reduce the number of guests.';
     case 'hotel_not_live':

@@ -139,7 +139,11 @@ export async function notifyBookingCancelled(bookingId: string) {
 /** A pending refund was sent later ("Send refund now") → the guest hears the money is on its way. */
 export async function notifyRefundSent(refundId: string) {
   const r = await rpc<string | null>('refund_booking_id', { p_refund_id: refundId }).catch(() => null);
-  if (r?.data) await notifyBookingCancelled(r.data);
+  if (!r?.data) return;
+  // A refund split into several lines: tell the guest once, when the last line has gone.
+  const b = await loadById(r.data).catch(() => null);
+  if (b?.refund_status === 'pending') return;
+  await notifyBookingCancelled(r.data);
 }
 
 export async function notifyNeedsAttention(orderId: string, what: string) {

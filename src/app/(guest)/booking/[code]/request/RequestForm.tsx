@@ -9,6 +9,7 @@ type Props = { kind: 'car' | 'bike'; code: string; token: string; checkIn: strin
 
 const MESSAGES: Record<string, string> = {
   already_requested: 'You have already sent this request. Our team will contact you.',
+  too_many_attempts: 'Too many tries from this device. Please wait a few minutes and try again.',
   bad_seats: 'Please choose a 5 or 7 seater car.',
   bad_from: 'Please tell us where we should pick you up from.',
   bad_bikes: 'Please choose between 1 and 10 bikes.',

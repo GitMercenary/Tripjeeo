@@ -1,4 +1,4 @@
-import { todayIST, addDays, MAX_GUESTS } from '@/lib/dates';
+import { todayIST, addDays, MAX_BOOK_AHEAD_DAYS, MAX_GUESTS } from '@/lib/dates';
 import { Dropdown } from '@/components/Dropdown';
 
 type Props = {
@@ -28,14 +28,14 @@ export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact
       <div>
         <label htmlFor="in">Check in</label>
         <span className="date">
-          <input id="in" type="date" name="in" min={today} max={addDays(today, 365)} defaultValue={checkIn ?? ''} required />
+          <input id="in" type="date" name="in" min={today} max={addDays(today, MAX_BOOK_AHEAD_DAYS)} defaultValue={checkIn ?? ''} required />
           <span className="date-ph" aria-hidden="true">Add date</span>
         </span>
       </div>
       <div>
         <label htmlFor="out">Check out</label>
         <span className="date">
-          <input id="out" type="date" name="out" min={addDays(today, 1)} max={addDays(today, 366)} defaultValue={checkOut ?? ''} required />
+          <input id="out" type="date" name="out" min={addDays(today, 1)} max={addDays(today, MAX_BOOK_AHEAD_DAYS + 1)} defaultValue={checkOut ?? ''} required />
           <span className="date-ph" aria-hidden="true">Add date</span>
         </span>
       </div>

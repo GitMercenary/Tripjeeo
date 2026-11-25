@@ -23,6 +23,18 @@ export async function readJson<T>(req: Request, maxBytes = 16 * 1024): Promise<{
 }
 
 /**
+ * The visitor's address as reported by the hosting platform, never a value the browser can set itself.
+ * Vercel overwrites x-vercel-forwarded-for / x-real-ip with the real client address. In local dev any
+ * header is accepted so tests can act as different visitors.
+ */
+export function clientIp(req: Request): string {
+  const h = (k: string) => req.headers.get(k)?.split(',')[0]?.trim() || null;
+  if (process.env.VERCEL) return h('x-vercel-forwarded-for') ?? h('x-real-ip') ?? 'unknown';
+  if (process.env.NODE_ENV === 'development') return h('x-forwarded-for') ?? 'local';
+  return h('x-real-ip') ?? 'unknown';
+}
+
+/**
  * Database errors to the browser: rule codes we raise ourselves (e.g. "not_available", "reason_required")
  * pass through; anything else (Postgres text, stack details) is logged on the server and replaced by "failed".
  */

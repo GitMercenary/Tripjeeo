@@ -132,3 +132,88 @@ test('a second payment keeps an earlier "overpaid" flag', async () => {
   assert.equal(await pay(db, b, 'pay_I3', 50), 'duplicate_payment');
   assert.equal((await row(db, b)).needs_attention, 'overpaid + duplicate_payment');
 });
+
+// ---- 0023: race test fixes ----
+const cancel = (db, b) => one(db, `select * from public.cancel_booking($1, 'full', 'test')`, [b.id]);
+
+test('money paid after a cancel gets its own pending refund line, shown with the cancel', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await cancel(db, b);
+  assert.equal(await pay(db, b, 'pay_J1', b.total_paise), 'paid_after_cancel');
+  const open = (await one(db, 'select public.booking_open_refunds($1) v', [b.id])).v;
+  assert.deepEqual(open.map((l) => [l.amount_paise, l.razorpay_payment_id]), [[b.total_paise, 'pay_J1']]);
+  const v = (await one(db, 'select public.guest_booking($1, $2) v', [b.code, b.access_token])).v;
+  assert.equal(v.refund.amount_paise, b.total_paise);
+});
+
+test('part paid, cancelled, then the rest arrives: every rupee has a refund line; flags are added', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_K1', 100);
+  await cancel(db, b);
+  await pay(db, b, 'pay_K2', b.total_paise - 100);
+  const sum = (await one(db, `select sum(amount_paise)::int s from refunds where booking_id = $1 and status = 'pending'`, [b.id])).s;
+  assert.equal(sum, b.total_paise);
+  assert.equal((await row(db, b)).needs_attention, 'amount_mismatch + paid_after_cancel');
+  const v = (await one(db, 'select public.guest_booking($1, $2) v', [b.code, b.access_token])).v;
+  assert.equal(v.refund.amount_paise, b.total_paise);
+});
+
+test('a booking more than a year ahead is refused', async () => {
+  const db = await freshDb();
+  await assert.rejects(asServer(db, (tx) => tx.query(
+    `select * from public.create_pending_booking($1, $2, $3, $4::jsonb, $5::jsonb, 2)`,
+    [ID.riverbend, day(400), day(401), JSON.stringify([{ room_type_id: ID.riverView, rooms: 1 }]), JSON.stringify({ full_name: 'Test Guest', phone: PHONE })])), /too_far_ahead/);
+});
+
+const ev = (db, id, rz, ok) => asServer(db, async (tx) => (await one(tx, 'select public.refund_event($1, $2, $3) v', [id, rz, ok])).v);
+
+test('a timed-out send blocks "paid by hand" for 30 minutes', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_L1', b.total_paise);
+  const rf = await cancel(db, b);
+  await one(db, 'select * from public.claim_refund_send($1)', [rf.id]);
+  await one(db, 'select * from public.mark_refund_processed($1, null, false)', [rf.id]);
+  await assert.rejects(db.query(`select * from public.mark_refund_manual($1, 'cash')`, [rf.id]), /refund_may_have_gone/);
+  await db.query(`update refunds set processed_at = now() - interval '31 minutes' where id = $1`, [rf.id]);
+  assert.equal((await one(db, `select * from public.mark_refund_manual($1, 'cash')`, [rf.id])).status, 'processed');
+});
+
+test('Razorpay refunding a line already paid (by hand or another id) flags a double refund, alerting once', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_M1', b.total_paise);
+  const rf = await cancel(db, b);
+  await one(db, `select * from public.mark_refund_manual($1, 'cash')`, [rf.id]);
+  assert.equal((await ev(db, rf.id, 'rfnd_M1', true)).alert, 'double_refund');
+  assert.equal((await ev(db, rf.id, 'rfnd_M1', true)).alert, null, 'a retry does not alert again');
+  assert.equal((await row(db, b)).needs_attention, 'double_refund');
+
+  const b2 = await pending(db);
+  await pay(db, b2, 'pay_M2', b2.total_paise);
+  const rf2 = await cancel(db, b2);
+  await one(db, 'select * from public.claim_refund_send($1)', [rf2.id]);
+  await one(db, `select * from public.mark_refund_processed($1, 'rfnd_M2a', true)`, [rf2.id]);
+  const e = await ev(db, rf2.id, 'rfnd_M2b', true);
+  assert.equal(e.alert, 'double_refund');
+  assert.equal(e.order_id, `order_${b2.code}`);
+});
+
+test('a "failed" event never frees a send that is still running', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_N1', b.total_paise);
+  const rf = await cancel(db, b);
+  await one(db, 'select * from public.claim_refund_send($1)', [rf.id]);
+  await ev(db, rf.id, 'rfnd_N1', false);
+  await assert.rejects(db.query('select * from public.claim_refund_send($1)', [rf.id]), /refund_being_sent/);
+});
+
+test('flags: add_flag never repeats a warning', async () => {
+  const db = await freshDb();
+  assert.equal((await one(db, `select public.add_flag(null, 'a') v`)).v, 'a');
+  assert.equal((await one(db, `select public.add_flag('a + b', 'b') v`)).v, 'a + b');
+  assert.equal((await one(db, `select public.add_flag('a', 'b') v`)).v, 'a + b');
+});

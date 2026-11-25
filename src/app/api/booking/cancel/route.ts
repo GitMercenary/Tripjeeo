@@ -4,14 +4,21 @@ import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { isBookingCode, isUuid } from '@/lib/validate';
 import { notifyCancelRequest } from '@/lib/notify';
-import { readJson } from '@/lib/http';
+import { clientIp, readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** One visitor may send this many guest requests (cancel, car, bike) per 10 minutes. */
+async function overLimit(req: Request): Promise<boolean> {
+  const r = await rpc<boolean>('checkout_attempt', { p_ip: `guest-request:${clientIp(req)}`, p_limit: 20, p_window_seconds: 600 });
+  return r.data === false;
+}
+
 export async function POST(req: Request) {
   const parsed = await readJson<{ code?: unknown; token?: unknown; reason?: unknown }>(req);
   if (!parsed.ok) return parsed.res;
+  if (await overLimit(req)) return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
   const { code, token, reason } = parsed.body;
   if (!isBookingCode(code) || !isUuid(token)) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const why = typeof reason === 'string' ? reason.trim() : '';

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db';
 import { isBookingCode, isUuid } from '@/lib/validate';
 import { notifyRequest } from '@/lib/notify';
-import { readJson } from '@/lib/http';
+import { clientIp, readJson } from '@/lib/http';
 import { loadBooking } from '@/lib/catalog';
 import { pickupProblem } from '@/lib/dates';
 
@@ -15,10 +15,17 @@ const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 // Whole numbers only (5 or "5"); anything else becomes null and the database answers bad_seats / bad_bikes / bad_days.
 const n = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : typeof v === 'string' && /^\d{1,3}$/.test(v.trim()) ? Number(v) : null);
 
+/** One visitor may send this many guest requests (cancel, car, bike) per 10 minutes. */
+async function overLimit(req: Request): Promise<boolean> {
+  const r = await rpc<boolean>('checkout_attempt', { p_ip: `guest-request:${clientIp(req)}`, p_limit: 20, p_window_seconds: 600 });
+  return r.data === false;
+}
+
 export async function POST(req: Request) {
   type Body = { code?: unknown; token?: unknown; kind?: unknown; seats?: unknown; from?: unknown; when?: unknown; bikes?: unknown; days?: unknown; pickup?: unknown };
   const parsed = await readJson<Body>(req);
   if (!parsed.ok) return parsed.res;
+  if (await overLimit(req)) return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
   const b = parsed.body;
   if (!isBookingCode(b.code) || !isUuid(b.token) || (b.kind !== 'car' && b.kind !== 'bike')) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const code = b.code;

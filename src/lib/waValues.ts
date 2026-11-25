@@ -8,6 +8,7 @@ export const ATTENTION: Record<string, string> = {
   paid_after_cancel: 'the guest paid after the booking was cancelled',
   duplicate_payment: 'the guest paid twice for the same booking, refund the extra payment',
   overpaid: 'the guest paid more than the booking costs, refund the extra amount',
+  double_refund: 'the guest was refunded twice for the same refund, check Razorpay and ask the guest to return the extra',
   payment_error: 'a payment arrived that could not be recorded, check Razorpay',
 };
 

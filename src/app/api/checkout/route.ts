@@ -6,9 +6,9 @@ import { rpc } from '@/lib/db';
 import { createOrder } from '@/lib/razorpay';
 import { httpStatusFor } from '@/lib/db-errors';
 import { paymentsMode, razorpayKeys, stubOrderId } from '@/lib/payments';
-import { isIsoDate, nightsBetween, MAX_GUESTS, MAX_NIGHTS } from '@/lib/dates';
+import { addDays, isIsoDate, nightsBetween, todayIST, MAX_BOOK_AHEAD_DAYS, MAX_GUESTS, MAX_NIGHTS } from '@/lib/dates';
 import { isUuid, validateGuest } from '@/lib/validate';
-import { readJson } from '@/lib/http';
+import { clientIp, readJson } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,16 +35,6 @@ const IP_LIMIT = 8; // checkouts per visitor per 10 minutes
 const MAX_HELD_ROOMS_PER_IP = MAX_ROOMS_PER_BOOKING;
 const IP_WINDOW_SECONDS = 10 * 60;
 
-// The visitor's address as reported by the hosting platform, never a value the browser can set itself.
-// Vercel overwrites x-vercel-forwarded-for / x-real-ip with the real client address. In local dev any
-// header is accepted so tests can act as different visitors.
-function clientIp(req: Request): string {
-  const h = (k: string) => req.headers.get(k)?.split(',')[0]?.trim() || null;
-  if (process.env.VERCEL) return h('x-vercel-forwarded-for') ?? h('x-real-ip') ?? 'unknown';
-  if (process.env.NODE_ENV === 'development') return h('x-forwarded-for') ?? 'local';
-  return h('x-real-ip') ?? 'unknown';
-}
-
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const fail = (error: string, status = 422) => NextResponse.json({ error }, { status });
 
@@ -61,12 +51,16 @@ export async function POST(req: Request) {
   if (!isUuid(b.hotelId)) return fail('hotel_not_found');
   if (!isIsoDate(b.checkIn) || !isIsoDate(b.checkOut) || b.checkOut <= b.checkIn) return fail('invalid_dates');
   if (nightsBetween(b.checkIn, b.checkOut) > MAX_NIGHTS) return fail('stay_too_long');
+  if (b.checkIn > addDays(todayIST(), MAX_BOOK_AHEAD_DAYS)) return fail('too_far_ahead'); // same limit as the date picker
   const items = Array.isArray(b.items) ? b.items : [];
   if (items.length < 1 || items.length > 5) return fail('invalid_rooms');
   const cleanItems: { room_type_id: string; rooms: number }[] = [];
   for (const it of items as { room_type_id?: unknown; rooms?: unknown }[]) {
     if (!isUuid(it?.room_type_id) || !Number.isInteger(it.rooms) || (it.rooms as number) < 1 || (it.rooms as number) > 20) return fail('invalid_rooms');
-    cleanItems.push({ room_type_id: it.room_type_id, rooms: it.rooms as number });
+    // The same room type twice is one line with the rooms added up.
+    const same = cleanItems.find((c) => c.room_type_id === it.room_type_id);
+    if (same) same.rooms += it.rooms as number;
+    else cleanItems.push({ room_type_id: it.room_type_id, rooms: it.rooms as number });
   }
   // Guest counts must be real whole numbers: at least 1 adult, 0 or more children. Nothing is quietly changed.
   const adults = b.adults === undefined ? 1 : b.adults;
@@ -89,7 +83,9 @@ export async function POST(req: Request) {
   const ip = clientIp(req);
   const attempt = await rpc<boolean>('checkout_attempt', { p_ip: ip, p_limit: IP_LIMIT, p_window_seconds: IP_WINDOW_SECONDS });
   if (attempt.error) return fail('failed', 500);
-  if (attempt.data === false) return fail('too_many_attempts', 429);
+  // Over the limit: only a repeat of a checkout already made goes through (it gets that booking back);
+  // with both caps at 0 nothing new can be created.
+  const limited = attempt.data === false;
 
   // Same guest sending the same checkout again (double-click, retry) gets their own unpaid booking back.
   // The per-phone cap is checked inside, under one lock.
@@ -103,12 +99,13 @@ export async function POST(req: Request) {
     p_children: children,
     p_arrival_window: g.value.arrivalWindow,
     p_notes: g.value.notes,
-    p_max_pending: MAX_PENDING_PER_PHONE,
+    p_max_pending: limited ? 0 : MAX_PENDING_PER_PHONE,
     p_ip: ip,
-    p_max_rooms_per_ip: MAX_HELD_ROOMS_PER_IP,
+    p_max_rooms_per_ip: limited ? 0 : MAX_HELD_ROOMS_PER_IP,
   });
   if (created.error || !created.data) {
     const code = (created.error ?? 'failed').trim();
+    if (limited) return fail('too_many_attempts', 429);
     return fail(code, code === 'too_many_pending' || code === 'too_many_rooms_held' ? 429 : httpStatusFor(code));
   }
   const booking = created.data;

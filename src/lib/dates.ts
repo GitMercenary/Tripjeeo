@@ -5,6 +5,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 
 export const MAX_NIGHTS = 30;
 export const MAX_GUESTS = 30;
+/** Online bookings can start at most this many days from today (the date picker and the server agree). */
+export const MAX_BOOK_AHEAD_DAYS = 365;
 
 export function isIsoDate(s: unknown): s is string {
   if (typeof s !== 'string' || !ISO.test(s)) return false;

@@ -7,6 +7,7 @@ import { formatPaise } from '@/lib/money';
 const ERRORS: Record<string, string> = {
   razorpay_off: 'Razorpay is not on yet. Refund from the Razorpay dashboard.',
   refund_being_sent: 'This refund is already being sent. Wait a minute and reload.',
+  refund_may_have_gone: 'The last online send got no answer, so Razorpay may still have sent it. Check the Razorpay dashboard, and try again in 30 minutes.',
   refund_already_sent: 'This refund was already sent. Reload the page.',
   refund_not_sendable: 'This refund has no online payment to send back. Refund the guest by hand.',
   refund_not_found: 'This refund no longer exists. Reload the page.',
