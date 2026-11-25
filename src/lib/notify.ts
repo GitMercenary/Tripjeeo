@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db';
 import { sendEmail, sendWhatsApp } from '@/lib/msgbox';
 import { emailNote, emailReceipt } from '@/lib/messages';
 import { formatPaise } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { formatDay, formatDayYear } from '@/lib/dates';
 import { env } from '@/lib/env';
 import { stubAllowed } from '@/lib/payments';
 
@@ -16,7 +16,7 @@ type NotifyData = {
   desk_phones: string[];
 };
 type ByCode = {
-  code: string; token: string; status: string; paid_paise: number; refund_paise: number; refund_status: string | null; refund_manual?: boolean;
+  code: string; token: string; status: string; paid_paise: number; refund_paise: number; refund_status: string | null; refund_manual?: boolean; refund_manual_paise?: number;
   hotel: { name: string; area: string | null };
   guest: { name: string; phone: string; email: string | null };
 };
@@ -51,7 +51,7 @@ export async function notifyBookingConfirmed(orderId: string) {
   if (!b) return;
   const site = siteUrl();
   const hotel = b.hotel.name;
-  const dates = `${formatDay(b.check_in)} → ${formatDay(b.check_out)}`;
+  const dates = `${formatDay(b.check_in)} → ${formatDayYear(b.check_out)}`; // the year once, so a stay next year is clear
   const rooms = b.rooms.map((i) => `${i.rooms} × ${i.name}`).join(', ');
   const sends: Promise<unknown>[] = [];
 
@@ -71,7 +71,7 @@ export async function notifyBookingConfirmed(orderId: string) {
   }
   const owner = ownerNumber();
   if (owner) {
-    sends.push(sendWhatsApp({ name: 'booking_new_owner', to: owner, params: { hotel, amount: formatPaise(b.paid_paise || b.total_paise), code: b.code } }, b.code));
+    sends.push(sendWhatsApp({ name: 'booking_new_owner', to: owner, params: { hotel, amount: formatPaise(b.paid_paise || b.total_paise), code: b.code, dates } }, b.code));
     if (b.car_request) {
       sends.push(sendWhatsApp({ name: 'car_request_owner', to: owner, params: { code: b.code, seats: String(b.car_request.seats ?? ''), from: b.car_request.from ?? '', when: '' } }, b.code));
     }
@@ -112,8 +112,12 @@ export async function notifyCancelRequest(code: string, reason: string) {
   await Promise.allSettled(sends);
 }
 
-/** The owner cancelled a booking → the guest is told, with the refund amount. */
-export async function notifyBookingCancelled(bookingId: string) {
+/**
+ * The owner cancelled a booking → the guest is told, with the refund amount.
+ * refundSent: a refund that was waiting has now gone (sent later, or paid by hand): same WhatsApp template
+ * (the approved one), but the email says "Refund sent".
+ */
+export async function notifyBookingCancelled(bookingId: string, refundSent = false) {
   const b = await loadById(bookingId).catch(() => null);
   const site = siteUrl();
   if (!b || !site) return;
@@ -121,6 +125,8 @@ export async function notifyBookingCancelled(bookingId: string) {
   // Only promise money that has really been sent; otherwise the team follows up.
   const refund = b.paid_paise <= 0 ? 'nothing to refund, as no payment was made'
     : b.refund_paise <= 0 ? 'no refund, as per the cancellation policy'
+    : b.refund_status === 'processed' && b.refund_manual && (b.refund_manual_paise ?? b.refund_paise) < b.refund_paise
+      ? `${formatPaise(b.refund_paise - (b.refund_manual_paise ?? 0))} sent to the account you paid from (arrives in 5 to 7 working days) and ${formatPaise(b.refund_manual_paise ?? 0)} refunded by our team`
     : b.refund_status === 'processed' && b.refund_manual ? `${formatPaise(b.refund_paise)} refunded by our team`
     : b.refund_status === 'processed' ? `${formatPaise(b.refund_paise)} sent to the account you paid from, it arrives in 5 to 7 working days`
     : `${formatPaise(b.refund_paise)}, our team will contact you about sending it`;
@@ -128,9 +134,10 @@ export async function notifyBookingCancelled(bookingId: string) {
     sendWhatsApp({ name: 'booking_cancelled_guest', to: b.guest.phone, params: { guestName: b.guest.name, code: b.code, hotel: b.hotel.name, refund, link } }, b.code),
   ];
   if (b.guest.email) {
-    sends.push(sendEmail({ to: b.guest.email, template: 'booking_cancelled', code: b.code, ...emailNote({
-      guestName: b.guest.name, title: `Booking cancelled · ${b.code}`, link,
-      lines: [`Booking ${b.code} at ${b.hotel.name} is cancelled.`, `Refund: ${refund}.`],
+    sends.push(sendEmail({ to: b.guest.email, template: refundSent ? 'refund_sent' : 'booking_cancelled', code: b.code, ...emailNote({
+      guestName: b.guest.name, title: refundSent ? `Refund sent · ${b.code}` : `Booking cancelled · ${b.code}`, link,
+      lines: refundSent ? [`Your refund for booking ${b.code} at ${b.hotel.name} has been sent.`, `Refund: ${refund}.`]
+        : [`Booking ${b.code} at ${b.hotel.name} is cancelled.`, `Refund: ${refund}.`],
     }) }));
   }
   await Promise.allSettled(sends);
@@ -143,7 +150,7 @@ export async function notifyRefundSent(refundId: string) {
   // A refund split into several lines: tell the guest once, when the last line has gone.
   const b = await loadById(r.data).catch(() => null);
   if (b?.refund_status === 'pending') return;
-  await notifyBookingCancelled(r.data);
+  await notifyBookingCancelled(r.data, true);
 }
 
 export async function notifyNeedsAttention(orderId: string, what: string) {
@@ -162,7 +169,7 @@ export const isPaidResult = (result: string | null | undefined) => result === 'c
 export async function notifyPaymentResult(orderId: string, result: string | null) {
   if (isPaidResult(result)) await notifyBookingConfirmed(orderId);
   if (result === 'confirmed_overpaid') await notifyNeedsAttention(orderId, 'overpaid');
-  else if (result && ['amount_mismatch', 'paid_no_room', 'paid_after_cancel', 'duplicate_payment'].includes(result)) {
+  else if (result && ['amount_mismatch', 'paid_no_room', 'paid_after_cancel', 'paid_after_no_show', 'duplicate_payment'].includes(result)) {
     await notifyNeedsAttention(orderId, result);
   }
 }

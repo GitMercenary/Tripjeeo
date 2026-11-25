@@ -4,6 +4,8 @@ import { isOwner } from '@/lib/adminAuth';
 import { listDay, todayIst, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
 import { isUsableDate } from '@/lib/dates';
+import { formatPhone } from '@/lib/validate';
+import { attentionText } from '@/lib/waValues';
 
 export const metadata = { title: 'Today' };
 export const dynamic = 'force-dynamic';
@@ -27,7 +29,7 @@ function Guest({ b, leaving }: { b: AdminBooking; leaving: boolean }) {
     <li className="today-guest">
       <div className="today-guest-head">
         <strong>{b.guest}</strong>
-        <span className="small mute nowrap">{b.phone}</span>
+        <span className="small mute nowrap">{formatPhone(b.phone)}</span>
       </div>
       <div className="small">
         {b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')} · {plural(guests, 'guest')} · {plural(nights(b.check_in, b.check_out), 'night')}
@@ -44,6 +46,7 @@ function Guest({ b, leaving }: { b: AdminBooking; leaving: boolean }) {
         {b.status === 'checked_in' && <span className="tag tag-ok">Checked in</span>}
         {b.status === 'cancel_requested' && <span className="tag tag-warn" title="The guest asked to cancel. The room is still held until you decide (Bookings → Cancel).">Wants to cancel</span>}
       </div>
+      {b.needs_attention && <div className="small"><span className="tag tag-no">Check: {attentionText(b.needs_attention)}</span> <Link href={`/admin/bookings?status=${b.status}`}>Open in Bookings</Link></div>}
     </li>
   );
 }

@@ -2,7 +2,7 @@
 // late "failed" never undoes a sent refund, refunds paid by hand, and the online room limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, ID, one, asServer, day } from './helpers.mjs';
+import { freshDb, ID, one, asServer, asUser, day } from './helpers.mjs';
 
 const PHONE = '+919811113377';
 async function pending(db, rooms = 1) {
@@ -115,10 +115,11 @@ test('overpaid then cancelled: refund split per payment, each no more than its p
   await pay(db, b, 'pay_H1', 100);
   await pay(db, b, 'pay_H2', b.total_paise);
   await one(db, `select * from public.cancel_booking($1, 'full', 'test')`, [b.id]);
-  const lines = (await db.query(`select razorpay_payment_id p, amount_paise a from refunds where booking_id = $1 order by amount_paise desc`, [b.id])).rows;
-  assert.deepEqual(lines, [{ p: 'pay_H2', a: b.total_paise }, { p: 'pay_H1', a: 100 }]);
+  // Per payment, never more than that payment (the extra 100 was already a line of its own on pay_H2).
+  const per = (await db.query(`select razorpay_payment_id p, sum(amount_paise)::int a from refunds where booking_id = $1 group by 1 order by 2 desc`, [b.id])).rows;
+  assert.deepEqual(per, [{ p: 'pay_H2', a: b.total_paise }, { p: 'pay_H1', a: 100 }]);
   const open = (await one(db, 'select public.booking_open_refunds($1) v', [b.id])).v;
-  assert.equal(open.length, 2);
+  assert.equal(open.reduce((s, l) => s + l.amount_paise, 0), b.total_paise + 100);
   const v = (await one(db, 'select public.guest_booking($1, $2) v', [b.code, b.access_token])).v;
   assert.equal(v.refund.amount_paise, b.total_paise + 100);
   assert.equal(v.refund.status, 'pending');
@@ -216,4 +217,88 @@ test('flags: add_flag never repeats a warning', async () => {
   assert.equal((await one(db, `select public.add_flag(null, 'a') v`)).v, 'a');
   assert.equal((await one(db, `select public.add_flag('a + b', 'b') v`)).v, 'a + b');
   assert.equal((await one(db, `select public.add_flag('a', 'b') v`)).v, 'a + b');
+});
+
+// ---- 0025: payments and refunds test fixes ----
+const owner = (db, sql, args) => asUser(db, ID.owner, (tx) => one(tx, sql, args));
+
+test('overpaid: the extra gets a pending refund line right away; a later full cancel refunds only the rest', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_O1', 100);
+  assert.equal(await pay(db, b, 'pay_O2', b.total_paise), 'confirmed_overpaid');
+  const extra = (await db.query(`select amount_paise a, razorpay_payment_id p, status from refunds where booking_id = $1`, [b.id])).rows;
+  assert.deepEqual(extra, [{ a: 100, p: 'pay_O2', status: 'pending' }]);
+  await cancel(db, b);
+  const sum = (await one(db, `select sum(amount_paise)::int s from refunds where booking_id = $1 and status in ('pending','processed')`, [b.id])).s;
+  assert.equal(sum, b.total_paise + 100, 'everything paid comes back once, never twice');
+});
+
+test('paid twice: the second payment gets its own refund line', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_P1', b.total_paise);
+  assert.equal(await pay(db, b, 'pay_P2', b.total_paise), 'duplicate_payment');
+  const open = (await one(db, 'select public.booking_open_refunds($1) v', [b.id])).v;
+  assert.deepEqual(open.map((l) => [l.amount_paise, l.razorpay_payment_id]), [[b.total_paise, 'pay_P2']]);
+  // A part refund on cancel is checked against what is still owed (the first payment).
+  await assert.rejects(db.query(`select * from public.cancel_booking($1, 'partial', 'test', $2)`, [b.id, b.total_paise]), /invalid_refund_amount/);
+});
+
+test('a payment on a no-show gets a refund line and its own warning', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_Q1', b.total_paise);
+  await db.query('begin');
+  await db.query(`select set_config('app.reason', 'test', true)`);
+  await db.query(`update bookings set status = 'no_show' where id = $1`, [b.id]);
+  await db.query('commit');
+  assert.equal(await pay(db, b, 'pay_Q2', 500), 'paid_after_no_show');
+  assert.equal((await row(db, b)).needs_attention, 'paid_after_no_show');
+  const open = (await one(db, 'select public.booking_open_refunds($1) v', [b.id])).v;
+  assert.deepEqual(open.map((l) => l.amount_paise), [500]);
+});
+
+test('the owner can clear a warning (with a note); staff cannot', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_R1', 100);
+  await assert.rejects(asUser(db, ID.staff, (tx) => tx.query(`select * from public.clear_attention($1, 'x')`, [b.id])), /forbidden/);
+  await assert.rejects(owner(db, `select * from public.clear_attention($1, '')`, [b.id]), /reason_required/);
+  await owner(db, `select * from public.clear_attention($1, 'called the guest')`, [b.id]);
+  assert.equal((await row(db, b)).needs_attention, null);
+});
+
+test('a send error after Razorpay said "failed" keeps that id, so "paid by hand" is not blocked', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_S1', b.total_paise);
+  const rf = await cancel(db, b);
+  await one(db, 'select * from public.claim_refund_send($1)', [rf.id]);
+  await ev(db, rf.id, 'rfnd_S1', false);
+  await one(db, 'select * from public.mark_refund_processed($1, null, false)', [rf.id]);
+  assert.equal((await one(db, 'select razorpay_refund_id from refunds where id = $1', [rf.id])).razorpay_refund_id, 'rfnd_S1');
+  assert.equal((await one(db, `select * from public.mark_refund_manual($1, 'bank')`, [rf.id])).status, 'processed');
+});
+
+test('refund_event says "sent" only for the event that made the refund go out', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_T1', b.total_paise);
+  const rf = await cancel(db, b);
+  assert.equal((await ev(db, rf.id, 'rfnd_T1', true)).sent, true);
+  assert.equal((await ev(db, rf.id, 'rfnd_T1', true)).sent, false, 'a retry is not "sent" again');
+});
+
+test('refund summary: how much was paid by hand', async () => {
+  const db = await freshDb();
+  const b = await pending(db);
+  await pay(db, b, 'pay_U1', 100);
+  await pay(db, b, 'pay_U2', b.total_paise);
+  await cancel(db, b);
+  const lines = (await db.query(`select id, amount_paise from refunds where booking_id = $1 and status = 'pending' order by amount_paise`, [b.id])).rows;
+  await one(db, `select * from public.mark_refund_manual($1, 'cash')`, [lines[0].id]);
+  const n = (await one(db, 'select public.notify_data_by_id($1) v', [b.id])).v;
+  assert.equal(n.refund_manual_paise, lines[0].amount_paise);
+  assert.equal(n.refund_paise, b.total_paise + 100);
 });

@@ -134,7 +134,7 @@ export default async function StayPage({ params, searchParams }: Props) {
                 <div className="room-price">
                   <div>
                     <span className="amount">{formatPaise(r.stay_paise)}</span>
-                    <div className="mute small">per room · {nightsLabel}</div>
+                    <div className="mute small">{r.max_guests === 1 ? 'per bed' : 'per room'} · {nightsLabel}</div>
                   </div>
                   {r.free <= 3 ? <span className="tag tag-warn">Only {r.free} left</span> : <span className="tag tag-ok">{r.free} free</span>}
                 </div>

@@ -7,7 +7,7 @@ import { templateValues } from '@/lib/waValues';
 export type WhatsAppTemplate =
   | { name: 'booking_confirmed_guest'; to: string; params: { guestName: string; hotel: string; dates: string; code: string; amount: string; link: string } }
   | { name: 'booking_new_reception'; to: string; params: { hotel: string; rooms: string; dates: string; code: string } }
-  | { name: 'booking_new_owner'; to: string; params: { hotel: string; amount: string; code: string } }
+  | { name: 'booking_new_owner'; to: string; params: { hotel: string; amount: string; code: string; dates: string } }
   | { name: 'needs_attention_owner'; to: string; params: { what: string; code: string } }
   | { name: 'car_request_owner'; to: string; params: { code: string; seats: string; from: string; when: string } }
   | { name: 'bike_request_owner'; to: string; params: { code: string; bikes: string; days: string; pickup: string } }

@@ -3,7 +3,7 @@
 import type { WhatsAppTemplate } from '@/lib/whatsapp';
 import { formatPaise } from '@/lib/money';
 import { formatDayYear } from '@/lib/dates';
-import { ATTENTION, niceWhen } from '@/lib/waValues';
+import { attentionText, niceWhen } from '@/lib/waValues';
 
 export { niceWhen };
 
@@ -14,9 +14,9 @@ export function waText(m: WhatsAppTemplate): string {
     case 'booking_new_reception':
       return `New booking at ${m.params.hotel}\n${m.params.rooms}\n${m.params.dates}\nBooking ${m.params.code}`;
     case 'booking_new_owner':
-      return `New booking ${m.params.code} at ${m.params.hotel}.\nAmount paid: ${m.params.amount}`;
+      return `New booking ${m.params.code} at ${m.params.hotel}.\n${m.params.dates}\nAmount paid: ${m.params.amount}`;
     case 'needs_attention_owner':
-      return `Needs you: booking ${m.params.code}, ${ATTENTION[m.params.what] ?? m.params.what}.`;
+      return `Needs you: booking ${m.params.code}, ${attentionText(m.params.what)}.`;
     case 'car_request_owner':
       return `Car request on booking ${m.params.code}: ${m.params.seats}-seater, pickup from ${m.params.from}${m.params.when ? `, ${niceWhen(m.params.when)}` : ''}.`;
     case 'cancel_request_owner':

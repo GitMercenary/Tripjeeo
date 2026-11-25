@@ -8,6 +8,8 @@ import { ManualRefund, SendRefund } from './SendRefund';
 import { paymentsMode, type PaymentsMode } from '@/lib/payments';
 import { canSendRefund } from '@/lib/refundPlan';
 import { formatPhone } from '@/lib/validate';
+import { attentionText } from '@/lib/waValues';
+import { NoteAction } from './NoteAction';
 
 export const metadata = { title: 'Bookings' };
 export const dynamic = 'force-dynamic';
@@ -25,6 +27,10 @@ const STATUS_TAG: Record<string, string> = {
 const CANCELLABLE = new Set(['pending_payment', 'confirmed', 'checked_in', 'cancel_requested']);
 
 const day =(d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Money still owed back to the guest (paid, minus what is refunded or waiting to be refunded).
+const owed = (b: AdminBooking) => Math.max(0, b.paid_paise - b.refunds
+  .filter((r) => r.kind !== 'none' && (r.status === 'pending' || r.status === 'processed')).reduce((s, r) => s + r.amount_paise, 0));
+const statusText = (b: AdminBooking) => b.status === 'pending_payment' && b.paid_paise > 0 ? 'Payment to check' : STATUS_TEXT[b.status] ?? b.status;
 const nights = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 function Paid({ b, mode }: { b: AdminBooking; mode: PaymentsMode }) {
@@ -103,18 +109,24 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                   <tr key={b.id}>
                     <td className="nowrap">
                       <strong>{b.code}</strong>
-                      <div><span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span></div>
+                      <div><span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{statusText(b)}</span></div>
                       {b.status === 'cancel_requested' && b.cancel_request_reason && (
                         <div className="small" style={{ whiteSpace: 'normal', maxWidth: 220 }}>Reason: {b.cancel_request_reason.replace(/^Guest:\s*/, '')}</div>
                       )}
-                      {b.needs_attention &&<div><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
+                      {b.status === 'cancel_requested' && <div><NoteAction bookingId={b.id} action="decline" /></div>}
+                      {b.needs_attention && (
+                        <div style={{ whiteSpace: 'normal', maxWidth: 240 }}>
+                          <span className="tag tag-no">Check: {attentionText(b.needs_attention)}</span>
+                          <div><NoteAction bookingId={b.id} action="clear" /></div>
+                        </div>
+                      )}
                       <div className="small mute">{b.source === 'website' ? 'Online' : b.source.replace('_', '-')}</div>
                     </td>
                     <td>{b.guest}<div className="small mute nowrap">{formatPhone(b.phone)}</div></td>
                     <td>{b.hotel}<div className="small mute">{b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')}</div></td>
                     <td className="nowrap">{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
                     <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} mode={mode} /></div></td>
-                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} guestReason={b.status === 'cancel_requested' ? b.cancel_request_reason : null} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
+                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={owed(b)} guestReason={b.status === 'cancel_requested' ? b.cancel_request_reason : null} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

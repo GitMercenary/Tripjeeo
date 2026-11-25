@@ -6,7 +6,7 @@ import { after, NextResponse } from 'next/server';
 import { parsePaymentEvent, parseRefundEvent, verifyWebhookSignature, webhookEventId } from '@/lib/razorpay';
 import { createServiceClient } from '@/lib/supabase/server';
 import { env } from '@/lib/env';
-import { isPaidResult, notifyNeedsAttention, notifyPaymentResult } from '@/lib/notify';
+import { isPaidResult, notifyNeedsAttention, notifyPaymentResult, notifyRefundSent } from '@/lib/notify';
 import { writeOnlineBookings } from '@/lib/sheetWrite';
 
 export const runtime = 'nodejs';
@@ -59,13 +59,16 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: 'db' }, { status: 500 }); // Razorpay retries; safe to repeat
     }
-    const r = row as { id?: string | null; status?: string; alert?: string | null; order_id?: string | null } | null;
+    const r = row as { id?: string | null; status?: string; alert?: string | null; sent?: boolean; order_id?: string | null } | null;
     const result = r?.id ? `refund:${r.alert ?? r.status}` : 'refund:unknown';
     if (!r?.id) console.warn('[webhook] refund not ours', refund.razorpayRefundId);
     await note(result);
     // Money went to the guest twice: the owner is told (once; a retry of this event finds it already flagged).
     const orderId = r?.order_id;
     if (r?.alert && orderId) after(() => notifyNeedsAttention(orderId, r.alert as string).catch(() => undefined));
+    // This event is what made the refund "sent" (e.g. after our send timed out): now the guest hears it is on its way.
+    const refundId = r?.id;
+    if (r?.sent && refundId) after(() => notifyRefundSent(refundId).catch(() => undefined));
     return NextResponse.json({ ok: true, result });
   }
 

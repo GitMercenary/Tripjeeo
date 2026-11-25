@@ -80,9 +80,21 @@ export default async function BookingPage({ params, searchParams }: Props) {
                 Your rooms are held{b.hold_expires_at ? ` until ${holdUntil(b.hold_expires_at)}` : ' for a few minutes'}. Complete the payment
                 to confirm the booking. If you have already paid, this page updates by itself.
               </div>
-              {paymentsMode() !== 'off' && <PayNow code={b.code} token={t} amountLabel={formatPaise(b.total_paise)} guestName={b.guest_name} />}
+              {b.paid_paise > 0 ? (
+                // Part of the money already came in (a wrong amount): paying the full total again would overpay.
+                <div className="alert alert-no">
+                  We received {formatPaise(b.paid_paise)} of {formatPaise(b.total_paise)}. Please do not pay again: our team will
+                  contact you on WhatsApp to sort out the rest.
+                </div>
+              ) : paymentsMode() !== 'off' && <PayNow code={b.code} token={t} amountLabel={formatPaise(b.total_paise)} guestName={b.guest_name} />}
               <RefreshWhilePending />
             </>
+          ) : b.paid_paise > 0 && b.paid_paise < b.total_paise ? (
+            // Only part of the money came in (owner is flagged: amount_mismatch).
+            <div className="alert alert-no">
+              We received {formatPaise(b.paid_paise)}, but the booking costs {formatPaise(b.total_paise)}, so it is not confirmed yet.
+              Please do not pay again: our team will contact you on WhatsApp to confirm the booking or return your money.
+            </div>
           ) : b.paid_paise > 0 ? (
             // Paid after the hold ran out and the rooms were taken meanwhile (owner is flagged: paid_no_room).
             <div className="alert alert-no">
@@ -163,7 +175,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
       <StaySummary hotel={b.hotel} checkIn={b.check_in} checkOut={b.check_out} withYear
         totalLabel={paid ? 'Paid' : 'Total'} total={formatPaise(paid ? b.paid_paise : b.total_paise)}>
         {refund && <Row label="Refund" value={`${formatPaise(refund.amount_paise)} · ${refund.status === 'processed' ? 'sent' : 'on its way'}`} />}
-        {b.items.map((i) => (<Row key={i.name} label="Room" value={`${i.rooms} × ${i.name}`} />))}
+        {b.items.map((i, n) => (<Row key={n} label="Room" value={`${i.rooms} × ${i.name}`} />))}
         <Row label="Guests" value={b.adults + b.children} />
         {b.arrival_window && <Row label="Arriving" value={b.arrival_window} />}
       </StaySummary>

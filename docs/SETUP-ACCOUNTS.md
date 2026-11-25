@@ -79,7 +79,7 @@ There are no reception logins any more: the hotels work in their own Google Shee
 |---|---|---|
 | `booking_confirmed_guest` | Guest, when paid | `Hi {{1}}, your stay at {{2}} is confirmed. Dates: {{3}}. Booking: {{4}}. Paid: {{5}}. Your booking and receipt: {{6}}` |
 | `booking_new_reception` | Hotel desk, when paid | `New booking at {{1}}: {{2}}, {{3}}. Booking {{4}}` |
-| `booking_new_owner` | Sadik, when paid | `New booking at {{1}}. Amount paid: {{2}}. Booking {{3}}` |
+| `booking_new_owner` | Sadik, when paid | `New booking at {{1}}. Amount paid: {{2}}. Booking {{3}}. Stay: {{4}}` |
 | `needs_attention_owner` | Sadik, payment problem | `Needs you: {{1}} on booking {{2}}. Check it in admin.` |
 | `car_request_owner` | Sadik, car asked for | `Car request on booking {{1}}: {{2}}-seater, pickup from {{3}}, {{4}}.` |
 | `bike_request_owner` | Sadik, bike asked for | `Bike request on booking {{1}}: {{2}} bike(s) for {{3}} day(s), pickup {{4}}.` |

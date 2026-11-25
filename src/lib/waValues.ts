@@ -5,12 +5,18 @@ import type { WhatsAppTemplate } from '@/lib/whatsapp';
 export const ATTENTION: Record<string, string> = {
   amount_mismatch: 'the amount paid does not match the booking',
   paid_no_room: 'the guest paid but the rooms were no longer free',
-  paid_after_cancel: 'the guest paid after the booking was cancelled',
+  paid_after_cancel: 'the guest paid after the booking was cancelled, refund it',
+  paid_after_no_show: 'the guest paid after being marked no-show, refund it',
   duplicate_payment: 'the guest paid twice for the same booking, refund the extra payment',
   overpaid: 'the guest paid more than the booking costs, refund the extra amount',
   double_refund: 'the guest was refunded twice for the same refund, check Razorpay and ask the guest to return the extra',
   payment_error: 'a payment arrived that could not be recorded, check Razorpay',
 };
+
+/** "overpaid + duplicate_payment" → plain words, joined with "; also ". */
+export function attentionText(flags: string): string {
+  return flags.split(' + ').map((f) => ATTENTION[f.trim()] ?? f.trim().replace(/_/g, ' ')).join('; also ');
+}
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -43,9 +49,9 @@ export function templateValues(m: WhatsAppTemplate): string[] {
     case 'booking_new_reception':
       return [c(m.params.hotel), c(m.params.rooms), c(m.params.dates), c(m.params.code)];
     case 'booking_new_owner':
-      return [c(m.params.hotel), c(m.params.amount), c(m.params.code)];
+      return [c(m.params.hotel), c(m.params.amount), c(m.params.code), c(m.params.dates)];
     case 'needs_attention_owner':
-      return [c(ATTENTION[m.params.what] ?? m.params.what.replace(/_/g, ' ')), c(m.params.code)];
+      return [c(attentionText(m.params.what)), c(m.params.code)];
     case 'car_request_owner':
       return [c(m.params.code), c(m.params.seats), c(m.params.from), c(m.params.when ? niceWhen(m.params.when) : '', 'time not given')];
     case 'bike_request_owner':
