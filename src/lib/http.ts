@@ -53,11 +53,15 @@ export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get('origin');
   if (!origin) return false;
   const allowed = new Set<string>();
+  const site = env('NEXT_PUBLIC_SITE_URL');
+  // Live site: only our real address counts (never a header a proxy could pass on).
+  if (process.env.VERCEL_ENV === 'production' && site) {
+    try { return origin === new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).origin; } catch { return false; }
+  }
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
   const proto = req.headers.get('x-forwarded-proto') ?? new URL(req.url).protocol.replace(':', '');
   if (host) allowed.add(`${proto}://${host}`);
-  const site = env('NEXT_PUBLIC_SITE_URL');
-  if (site) allowed.add(new URL(site).origin);
+  if (site) { try { allowed.add(new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).origin); } catch { /* bad setting */ } }
   return allowed.has(origin);
 }
 

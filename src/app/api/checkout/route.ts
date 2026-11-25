@@ -23,6 +23,7 @@ type Body = {
   children?: unknown;
   arrivalWindow?: unknown;
   notes?: unknown;
+  checkoutKey?: unknown; // random id the browser keeps: only it gets a repeat checkout's booking back
 };
 
 type Booking = { id: string; code: string; access_token: string; total_paise: number; razorpay_order_id: string | null };
@@ -102,6 +103,7 @@ export async function POST(req: Request) {
     p_max_pending: limited ? 0 : MAX_PENDING_PER_PHONE,
     p_ip: ip,
     p_max_rooms_per_ip: limited ? 0 : MAX_HELD_ROOMS_PER_IP,
+    p_checkout_key: isUuid(b.checkoutKey) ? b.checkoutKey : null,
   });
   if (created.error || !created.data) {
     const code = (created.error ?? 'failed').trim();

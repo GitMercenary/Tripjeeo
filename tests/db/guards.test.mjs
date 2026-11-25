@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, ID, one, asServer, day } from './helpers.mjs';
+import { freshDb, ID, one, asServer, asUser, day } from './helpers.mjs';
 
 const PHONE = '+919811111199';
 const pending = (db, rooms = 1) => asServer(db, (tx) => one(tx,
@@ -99,9 +99,10 @@ test('car/bike requests: missing or non-number values get a precise refusal', as
   assert.equal(await ask('bike', { bikes: 2, days: 2 }), 'ok');
 });
 
-const site = (db, { name = 'Test Guest', rooms = 1, adults = 2, phone = PHONE, ip = '203.0.113.5', maxRooms = 10 } = {}) => asServer(db, (tx) => one(tx,
-  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, $6, 0, null, null, 2, $7, $8)`,
-  [ID.riverbend, day(40), day(41), JSON.stringify([{ room_type_id: ID.riverView, rooms }]), JSON.stringify({ full_name: name, phone }), adults, ip, maxRooms]));
+const KEY = '11111111-1111-4111-8111-111111111111';
+const site = (db, { name = 'Test Guest', rooms = 1, adults = 2, phone = PHONE, ip = '203.0.113.5', maxRooms = 10, key = KEY } = {}) => asServer(db, (tx) => one(tx,
+  `select * from public.website_checkout($1, $2, $3, $4::jsonb, $5::jsonb, $6, 0, null, null, 2, $7, $8, $9)`,
+  [ID.riverbend, day(40), day(41), JSON.stringify([{ room_type_id: ID.riverView, rooms }]), JSON.stringify({ full_name: name, phone }), adults, ip, maxRooms, key]));
 
 test('website_checkout: one visitor cannot hold more rooms than the cap, even with made-up phone numbers', async () => {
   const db = await freshDb();
@@ -129,6 +130,20 @@ test('website_checkout: the same checkout twice returns the same unpaid booking'
   await db.query(`update public.holds set expires_at = now() - interval '1 minute'`);
   const d = await site(db);
   assert.notEqual(d.id, a.id, 'after the hold runs out, a fresh booking');
+});
+
+test('website_checkout: the same details from another browser never get the first booking (or its link)', async () => {
+  const db = await freshDb();
+  const a = await site(db);
+  const b = await site(db, { key: '22222222-2222-4222-8222-222222222222', ip: '198.51.100.7' });
+  assert.notEqual(b.id, a.id);
+  assert.notEqual(b.access_token, a.access_token);
+  await assert.rejects(site(db, { key: null }), /too_many_pending/, 'no key: never a repeat (and the per-phone cap holds)');
+});
+
+test('the hotel desk cannot call the price functions directly', async () => {
+  const db = await freshDb();
+  await assert.rejects(asUser(db, ID.recKali, (tx) => tx.query('select public.quote_paise($1, $2, $3, 1)', [ID.riverView, day(40), day(41)])), /permission denied/);
 });
 
 test('guest_payment_order: only for an unpaid booking whose hold is still running', async () => {

@@ -37,6 +37,15 @@ const HOLD_MS = 10 * 60e3;
 const readDraft = (key: string): Draft | null => {
   try { const d = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Draft | null; return d && Date.now() - d.at < HOLD_MS ? d : null; } catch { return null; }
 };
+// A random id for this browser tab. A retry of the same checkout gets the booking back only with it, so nobody
+// else can get this guest's booking link by sending the same details.
+const checkoutKey = () => {
+  try {
+    let k = sessionStorage.getItem('checkout-key');
+    if (!k) { k = crypto.randomUUID(); sessionStorage.setItem('checkout-key', k); }
+    return k;
+  } catch { return undefined; }
+};
 const saveDraft = (key: string, d: Draft) => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch { /* private mode: fine */ } };
 // After paying, the same stay remembers its booking, so Back + Pay does not quietly book (and charge) a second time.
 type Paid = { code: string; url: string };
@@ -111,6 +120,7 @@ export function CheckoutForm(p: Props) {
         adults: p.guests,
         arrivalWindow: v.value.arrivalWindow ?? undefined,
         notes: v.value.notes ?? undefined,
+        checkoutKey: checkoutKey(),
       });
       const bookingUrl = `/booking/${encodeURIComponent(r.code)}?t=${r.token}`;
 
