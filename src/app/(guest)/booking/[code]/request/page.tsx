@@ -27,6 +27,9 @@ export default async function RequestPage({ params, searchParams }: Props) {
   const back = `/booking/${encodeURIComponent(code)}?t=${t}`;
   const title = kind === 'car' ? 'Request a car' : 'Request a bike';
 
+  if (r.status === 'cancel_requested') {
+    return <div className="card"><h1>{title}</h1><p>You’ve asked to cancel this booking, so new requests are closed.</p><Link className="btn" href={back}>Back to booking</Link></div>;
+  }
   if (!['confirmed', 'checked_in'].includes(r.status)) {
     return <div className="card"><h1>{title}</h1><p>You can ask for this once your booking is confirmed.</p><Link className="btn" href={back}>Back to booking</Link></div>;
   }
@@ -44,7 +47,7 @@ export default async function RequestPage({ params, searchParams }: Props) {
     <>
       <p className="small"><Link href={back}>← Back to booking {code}</Link></p>
       <h1>{title}</h1>
-      <RequestForm kind={kind} code={code} token={t} checkIn={bk.check_in} checkOut={bk.check_out} />
+      <RequestForm kind={kind} code={code} token={t} checkIn={bk.check_in} checkOut={bk.check_out} maxDays={bk.nights + 1} />
     </>
   );
 }

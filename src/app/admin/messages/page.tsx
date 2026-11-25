@@ -4,6 +4,7 @@ import { isOwner } from '@/lib/adminAuth';
 import { listMessages, type MessageRow } from '@/lib/msgbox';
 import { dbMode } from '@/lib/db';
 import { paymentsMode } from '@/lib/payments';
+import { formatPhone } from '@/lib/validate';
 
 export const metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,9 @@ const WHO: Record<string, string> = {
   needs_attention_owner: 'To the owner',
   car_request_owner: 'To the owner',
   bike_request_owner: 'To the owner',
+  cancel_request_owner: 'To the owner',
+  cancel_received_guest: 'To the guest',
+  booking_cancelled_guest: 'To the guest',
   booking_receipt: 'Email receipt',
 };
 
@@ -64,7 +68,7 @@ export default async function Messages() {
 function Bubble({ m }: { m: MessageRow }) {
   return (
     <div className="wa-item">
-      <div className="wa-to small">{WHO[m.template] ?? m.template} · {m.to_addr}</div>
+      <div className="wa-to small">{WHO[m.template] ?? m.template} · {formatPhone(m.to_addr)}</div>
       <div className="wa-bubble">
         {m.body.split('\n').map((l, i) => <p key={i}>{l || ' '}</p>)}
         <span className="wa-time">{time(m.at)} ✓✓</span>

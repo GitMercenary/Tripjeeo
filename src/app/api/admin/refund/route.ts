@@ -15,6 +15,7 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { dbMode, rpc } from '@/lib/db';
 import { isOwner } from '@/lib/adminAuth';
 import { refundPlan } from '@/lib/refundPlan';
+import { notifyBookingCancelled } from '@/lib/notify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: publicError(msg, 'refund') }, { status: httpStatusFor(msg) });
   }
   after(() => writeOnlineBookings()); // clear the boxes in the hotel's sheet
+  after(() => notifyBookingCancelled(b.bookingId!)); // tell the guest, with the refund amount
 
   if (refund.status !== 'pending') return NextResponse.json({ ok: true, refunded: 0 }); // nothing to give back
   // Money to give back but no online payment on record (e.g. paid another way): stays pending, owner is told.

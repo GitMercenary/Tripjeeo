@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, formatRange, formatTime, isIsoDate, parseSearch, pickupProblem, todayIST } from '../../src/lib/dates.ts';
-import { normalizeIndianMobile, validateGuest } from '../../src/lib/validate.ts';
+import { checkoutErrorMessage, formatPhone, normalizeIndianMobile, validateGuest } from '../../src/lib/validate.ts';
 
 test('todayIST: India date even when UTC is still the day before', () => {
   assert.equal(todayIST(new Date('2026-11-19T20:00:00Z')), '2026-11-20');
@@ -37,6 +37,19 @@ test('Indian mobile numbers', () => {
     assert.equal(normalizeIndianMobile(ok), '+919876543210', ok);
   }
   for (const bad of ['12345', '5876543210', '+1 415 555 0100', '']) assert.equal(normalizeIndianMobile(bad), null, bad);
+});
+
+test('phone numbers are shown one way', () => {
+  assert.equal(formatPhone('+919000000001'), '+91 90000 00001');
+  assert.equal(formatPhone('+91 90000 00000'), '+91 90000 00000');
+  assert.equal(formatPhone('test@example.com'), 'test@example.com');
+  assert.equal(formatPhone(null), '');
+});
+
+test('checkout messages: reversed dates and the 10-rooms cap have their own words', () => {
+  assert.match(checkoutErrorMessage('invalid_dates'), /Check-out must be after check-in/);
+  assert.match(checkoutErrorMessage('too_many_rooms_held'), /holding 10 rooms/);
+  assert.doesNotMatch(checkoutErrorMessage('too_many_pending'), /10 rooms/);
 });
 
 test('validateGuest', () => {

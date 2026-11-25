@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isConfirmed, loadBooking } from '@/lib/catalog';
+import { isConfirmed, loadBooking, wasPaid } from '@/lib/catalog';
 import { rpc } from '@/lib/db';
 import { formatPaise } from '@/lib/money';
 import { addDays, formatDay } from '@/lib/dates';
@@ -57,6 +57,8 @@ export default async function BookingPage({ params, searchParams }: Props) {
   const reqs = reqRes.data;
   const st = STATUS[b.status] ?? { title: b.status, tag: 'tag-warn' };
   const confirmed = isConfirmed(b.status);
+  const paid = wasPaid(b);
+  const refund = b.refund && b.refund.status !== 'not_applicable' ? b.refund : null;
   const pending = b.status === 'pending_payment';
   const maps = safeMapsUrl(b.hotel.maps_url);
   const wa = brand.whatsappNumber ? `https://wa.me/${brand.whatsappNumber}?text=${encodeURIComponent(`Booking ${b.code}`)}` : null;
@@ -131,10 +133,27 @@ export default async function BookingPage({ params, searchParams }: Props) {
             {' '}<Link href="/cancellation-policy">cancellation policy</Link>. Your booking stays as it is until then.
           </div>
         )}
+        {b.status === 'cancelled' && (
+          <div className="alert" style={{ marginTop: 16 }}>
+            {refund
+              ? refund.status === 'processed'
+                ? <>Refund of <strong>{formatPaise(refund.amount_paise)}</strong> sent{refund.processed_at ? ` on ${formatDay(new Date(refund.processed_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))}` : ''}. It reaches the account you paid from in 5–7 working days.</>
+                : <>Refund of <strong>{formatPaise(refund.amount_paise)}</strong> is on its way to the account you paid from. This usually takes 5–7 working days.</>
+              : paid ? <>This booking was cancelled without a refund, as per the <Link href="/cancellation-policy">cancellation policy</Link>.</> : <>This booking was cancelled.</>}
+          </div>
+        )}
+        {!confirmed && paid && (
+          <div className="row-btns" style={{ marginTop: 14 }}>
+            <Link className="btn" href={`/booking/${b.code}/receipt?t=${t}`}>Download receipt</Link>
+            {b.status === 'cancel_requested' && maps && <a className="btn btn-ghost" href={maps} target="_blank" rel="noopener noreferrer">Get directions</a>}
+            {wa && <a className="btn btn-ghost" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
+          </div>
+        )}
       </div>
 
       <StaySummary hotel={b.hotel} checkIn={b.check_in} checkOut={b.check_out} withYear
-        totalLabel={confirmed ? 'Paid' : 'Total'} total={formatPaise(confirmed ? b.paid_paise : b.total_paise)}>
+        totalLabel={paid ? 'Paid' : 'Total'} total={formatPaise(paid ? b.paid_paise : b.total_paise)}>
+        {refund && <Row label="Refund" value={`${formatPaise(refund.amount_paise)} · ${refund.status === 'processed' ? 'sent' : 'on its way'}`} />}
         {b.items.map((i) => (<Row key={i.name} label="Room" value={`${i.rooms} × ${i.name}`} />))}
         <Row label="Guests" value={b.adults + b.children} />
         {b.arrival_window && <Row label="Arriving" value={b.arrival_window} />}

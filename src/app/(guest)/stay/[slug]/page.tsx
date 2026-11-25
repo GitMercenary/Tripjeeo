@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Dropdown } from '@/components/Dropdown';
+import { ReserveBar, RoomPicker } from '@/components/RoomPicker';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { loadStay, searchStays } from '@/lib/catalog';
@@ -48,6 +48,7 @@ export default async function StayPage({ params, searchParams }: Props) {
   const carry = s.dated ? searchQuery(s) : `?guests=${s.guests}`;
   const back = s.dated || place ? `/${searchQuery(s, place ? { place } : {})}#stays` : '/#stays';
   const nightsLabel = hotel.nights === 1 ? '1 night' : `${hotel.nights} nights`;
+  const page = `${hotel.id}:${s.in ?? ''}:${s.out ?? ''}:${s.guests}`;
 
   return (
     <>
@@ -128,12 +129,7 @@ export default async function StayPage({ params, searchParams }: Props) {
             ) : r.free === 0 ? (
               <span className="tag tag-no">Full on these dates</span>
             ) : (
-              <form action="/checkout" method="get" className="room-buy">
-                <input type="hidden" name="hotel" value={hotel.id} />
-                <input type="hidden" name="rt" value={r.id} />
-                <input type="hidden" name="in" value={s.in ?? ''} />
-                <input type="hidden" name="out" value={s.out ?? ''} />
-                <input type="hidden" name="guests" value={s.guests} />
+              <div className="room-buy">
                 <div className="room-price">
                   <div>
                     <span className="amount">{formatPaise(r.stay_paise)}</span>
@@ -142,19 +138,18 @@ export default async function StayPage({ params, searchParams }: Props) {
                   {r.free <= 3 ? <span className="tag tag-warn">Only {r.free} left</span> : <span className="tag tag-ok">{r.free} free</span>}
                 </div>
                 {!fits && <div className="small mute">{s.guests} guests need {r.need} of these rooms.</div>}
-                <div className="room-actions">
-                  <span id={`rooms-l-${r.id}`} className="small">Rooms</span>
-                  <Dropdown id={`rooms-${r.id}`} name="rooms" ariaLabelledBy={`rooms-l-${r.id}`} defaultValue={String(Math.min(r.need, maxRooms))}
-                    options={Array.from({ length: maxRooms }, (_, i) => ({ value: String(i + 1), label: `${i + 1} ${i ? 'rooms' : 'room'}` }))} />
-                  <button className="btn" type="submit">Reserve</button>
-                </div>
-              </form>
+                <RoomPicker page={page} id={r.id} max={maxRooms} pricePaise={r.stay_paise} />
+              </div>
             )}
             </div>
           </div>
         );
       })}
 
+      {hotel.dated && s.in && s.out && hotel.room_types.some((r) => (r.free ?? 0) > 0) && (
+        <ReserveBar page={page} nightsLabel={nightsLabel}
+          hidden={{ hotel: hotel.id, in: s.in, out: s.out, guests: String(s.guests) }} />
+      )}
       {hotel.dated && s.in && s.out && (
         <p className="mute small">Showing {formatRange(s.in, s.out)} · {nightsLabel} · {s.guests} {s.guests === 1 ? 'guest' : 'guests'}. Rooms are held for 10 minutes while you pay.</p>
       )}

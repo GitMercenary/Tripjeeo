@@ -18,7 +18,7 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Cancel button → small form: refund (full / part / none), reason (required), who pays, then confirm. */
-export function CancelBooking({ bookingId, code, paidPaise }: { bookingId: string; code: string; paidPaise: number }) {
+export function CancelBooking({ bookingId, code, paidPaise, guestReason }: { bookingId: string; code: string; paidPaise: number; guestReason?: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<'full' | 'partial' | 'none'>(paidPaise > 0 ? 'full' : 'none');
@@ -61,6 +61,7 @@ export function CancelBooking({ bookingId, code, paidPaise }: { bookingId: strin
   return (
     <form className="cancel-form" onSubmit={submit}>
       <strong>Cancel {code}</strong>
+      {guestReason && <p className="small" style={{ margin: '4px 0' }}>Guest&apos;s reason: <em>{guestReason.replace(/^Guest:\s*/, '')}</em></p>}
       {paidPaise > 0 ? (
         <fieldset>
           <legend className="small">Refund to the guest (paid {formatPaise(paidPaise)})</legend>

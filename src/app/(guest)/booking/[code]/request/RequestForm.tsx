@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDay, pickupProblem, pickupWindow } from '@/lib/dates';
 
-type Props = { kind: 'car' | 'bike'; code: string; token: string; checkIn: string; checkOut: string };
+type Props = { kind: 'car' | 'bike'; code: string; token: string; checkIn: string; checkOut: string; maxDays: number };
 
 const MESSAGES: Record<string, string> = {
   already_requested: 'You have already sent this request. Our team will contact you.',
@@ -13,13 +13,14 @@ const MESSAGES: Record<string, string> = {
   bad_seats: 'Please choose a 5 or 7 seater car.',
   bad_from: 'Please tell us where we should pick you up from.',
   bad_bikes: 'Please choose between 1 and 10 bikes.',
-  bad_days: 'Please choose between 1 and 14 days.',
+  bad_days: 'Please choose a number of days within your stay.',
   too_long: 'That text is too long. Please keep the pickup place under 80 characters and the pickup time under 60.',
   not_confirmed: 'This booking is not confirmed yet.',
+  cancel_requested: 'You’ve asked to cancel this booking, so new requests are closed.',
   bad_time: 'Please pick a pickup time between the day before your check-in and your check-out day.',
 };
 
-export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
+export function RequestForm({ kind, code, token, checkIn, checkOut, maxDays }: Props) {
   const router = useRouter();
   const pickup_ = pickupWindow(checkIn, checkOut);
   const [seats, setSeats] = useState('5');
@@ -70,7 +71,7 @@ export function RequestForm({ kind, code, token, checkIn, checkOut }: Props) {
           </select>
           <label htmlFor="days">Number of days</label>
           <select id="days" value={days} onChange={(e) => setDays(e.target.value)}>
-            {Array.from({ length: 14 }, (_, i) => <option key={i} value={i + 1}>{i + 1} {i ? 'days' : 'day'}</option>)}
+            {Array.from({ length: Math.max(1, maxDays) },(_, i) => <option key={i} value={i + 1}>{i + 1} {i ? 'days' : 'day'}</option>)}
           </select>
           <label htmlFor="pickup">Pickup time <span className="mute">(optional)</span></label>
           <input id="pickup" placeholder="For example 9 am on arrival day" maxLength={60} value={pickup} onChange={(e) => setPickup(e.target.value)} />

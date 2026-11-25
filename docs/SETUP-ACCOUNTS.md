@@ -71,7 +71,7 @@ There are no reception logins any more: the hotels work in their own Google Shee
 | Permanent access token (System User) | `WHATSAPP_ACCESS_TOKEN` |
 | Sadik's WhatsApp number (E.164 digits) | `WHATSAPP_OWNER_NUMBER` |
 
-3. Create and get approval for these **7** templates (WhatsApp Manager → Message templates → Create).
+3. Create and get approval for these **9** templates (WhatsApp Manager → Message templates → Create).
    For each one: Category **Utility**, Language **English** (code `en`), the exact name below, and the body text below.
    The website fills `{{1}}`, `{{2}}`, … **in this order**, so keep the numbers exactly as written.
 
@@ -84,6 +84,8 @@ There are no reception logins any more: the hotels work in their own Google Shee
 | `car_request_owner` | Sadik, car asked for | `Car request on booking {{1}}: {{2}}-seater, pickup from {{3}}, {{4}}.` |
 | `bike_request_owner` | Sadik, bike asked for | `Bike request on booking {{1}}: {{2}} bike(s) for {{3}} day(s), pickup {{4}}.` |
 | `cancel_request_owner` | Sadik, guest asks to cancel | `Cancel request on booking {{1}}. Guest's reason: {{2}}. Decide the refund in admin.` |
+| `cancel_received_guest` | Guest, after asking to cancel | `Hi {{1}}, we got your request to cancel booking {{2}} at {{3}}. Our team will message you about the refund soon. Your booking stays as it is until then: {{4}}` |
+| `booking_cancelled_guest` | Guest, when the owner cancels | `Hi {{1}}, booking {{2}} at {{3}} is cancelled. Refund: {{4}}. Your booking: {{5}}` |
 
    Meta may ask for an example value for each `{{n}}`: use made-up test values (e.g. "Test Guest", "TJ-0001").
    Until the env vars exist and the templates are approved, messages are only saved in the admin Messages page.
@@ -125,5 +127,5 @@ gh repo view arsalan507/dandeli-booking --json visibility   # must say PRIVATE
 - [ ] Vercel project in `bat19`, env vars set
 - [ ] Razorpay test keys + webhook secret + webhook URL
 - [ ] Google key (via Vault) + sheet id in Vercel, sheets shared with the key email only
-- [ ] WhatsApp number, token, 7 templates approved
+- [ ] WhatsApp number, token, 9 templates approved
 - [ ] Private GitHub repo created by Arsalan

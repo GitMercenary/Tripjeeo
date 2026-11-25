@@ -14,6 +14,12 @@ export function normalizeIndianMobile(input: string): string | null {
   return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
 }
 
+/** '+919000000001' → '+91 90000 00001' (one way of showing numbers everywhere). Anything else is shown as given. */
+export function formatPhone(p: string | null | undefined): string {
+  const n = p ? normalizeIndianMobile(p) : null;
+  return n ? `+91 ${n.slice(3, 8)} ${n.slice(8)}` : (p ?? '');
+}
+
 export function isEmail(s: string): boolean {
   return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 }
@@ -53,6 +59,7 @@ export function checkoutErrorMessage(code: string | undefined): string {
     case 'not_available':
       return 'Sorry, these rooms were just taken. Go back and pick another room or other dates.';
     case 'invalid_dates':
+      return 'Check-out must be after check-in. Go back and pick the dates again.';
     case 'past_dates':
     case 'stay_too_long':
       return 'These dates can no longer be booked. Go back and pick new dates.';
@@ -76,6 +83,8 @@ export function checkoutErrorMessage(code: string | undefined): string {
       return 'Other guests are paying for these rooms right now. Try again in a few minutes, or pick fewer rooms.';
     case 'too_many_pending':
       return 'You already have unpaid bookings waiting. Finish or let them run out (10 minutes), then try again.';
+    case 'too_many_rooms_held':
+      return 'You are already holding 10 rooms. Finish paying for them or wait 10 minutes, then try again.';
     case 'guest_details_required':
       return 'Enter your name and mobile number.';
     case 'offline':

@@ -3,14 +3,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 type Option = { value: string; label: string };
-type Props = { id: string; name: string; options: Option[]; defaultValue: string; ariaLabelledBy?: string; onChange?: (value: string) => void };
+type Props = {
+  id: string; name: string; options: Option[]; defaultValue: string; ariaLabelledBy?: string; onChange?: (value: string) => void; form?: string;
+  /** Set it to drive the value from outside (then onChange must update it); leave it out to let the dropdown keep its own. */
+  value?: string;
+};
 
 /**
  * Styled dropdown for the search form (the browser's own <select> list can't be styled).
  * Submits through a hidden input, so the GET form works exactly as before.
  */
-export function Dropdown({ id, name, options, defaultValue, ariaLabelledBy, onChange }: Props) {
-  const [value, setValue] = useState(defaultValue);
+export function Dropdown({ id, name, options, defaultValue, ariaLabelledBy, onChange, form, value: controlled }: Props) {
+  const [own, setValue] = useState(defaultValue);
+  const value = controlled ?? own;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -52,7 +57,7 @@ export function Dropdown({ id, name, options, defaultValue, ariaLabelledBy, onCh
 
   return (
     <div className={`dd${open ? ' open' : ''}`} ref={root}>
-      <input type="hidden" name={name} value={value} />
+      <input type="hidden" name={name} value={value} form={form} />
       <button type="button" id={id} className="dd-btn" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
         aria-labelledby={ariaLabelledBy ? `${ariaLabelledBy} ${id}` : undefined}
         onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKey}>

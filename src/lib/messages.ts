@@ -21,6 +21,10 @@ export function waText(m: WhatsAppTemplate): string {
       return `Car request on booking ${m.params.code}: ${m.params.seats}-seater, pickup from ${m.params.from}${m.params.when ? `, ${niceWhen(m.params.when)}` : ''}.`;
     case 'cancel_request_owner':
       return `Cancel request on booking ${m.params.code}. Guest's reason: ${m.params.reason}\nDecide the refund in admin.`;
+    case 'cancel_received_guest':
+      return `Hi ${m.params.guestName}, we got your request to cancel booking ${m.params.code} at ${m.params.hotel}. Our team will message you about the refund soon. Your booking stays as it is until then.\n\n${m.params.link}`;
+    case 'booking_cancelled_guest':
+      return `Hi ${m.params.guestName}, booking ${m.params.code} at ${m.params.hotel} is cancelled. Refund: ${m.params.refund}.\n\n${m.params.link}`;
     case 'bike_request_owner':
       return `Bike request on booking ${m.params.code}: ${m.params.bikes} ${m.params.bikes === '1' ? 'bike' : 'bikes'} for ${m.params.days} ${m.params.days === '1' ? 'day' : 'days'}${m.params.pickup ? `, pickup ${m.params.pickup}` : ''}.`;
   }
@@ -40,6 +44,19 @@ export type ReceiptData = {
 };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Short plain email (cancel request received, booking cancelled). */
+export function emailNote(d: { guestName: string; title: string; lines: string[]; link: string }): { subject: string; text: string; html: string } {
+  const text = [`Hi ${d.guestName},`, '', ...d.lines, '', `Your booking: ${d.link}`].join('\n');
+  const html = `<!doctype html><html><body style="margin:0;background:#f3f5f1;font-family:Arial,Helvetica,sans-serif;color:#1d241c">
+<div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:12px;padding:28px">
+<h1 style="font-size:22px;margin:0 0 12px">${esc(d.title)}</h1>
+<p style="margin:0 0 10px">Hi ${esc(d.guestName)},</p>
+${d.lines.map((l) => `<p style="margin:0 0 10px">${esc(l)}</p>`).join('')}
+<p style="margin:18px 0 0"><a href="${esc(d.link)}" style="background:#1a4d2e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">View your booking</a></p>
+</div></div></body></html>`;
+  return { subject: d.title, text, html };
+}
 
 export function emailReceipt(d: ReceiptData): { subject: string; text: string; html: string } {
   const rooms = d.rooms.map((r) => `${r.rooms} × ${r.name}`);

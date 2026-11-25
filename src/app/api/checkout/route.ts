@@ -108,7 +108,7 @@ export async function POST(req: Request) {
   });
   if (created.error || !created.data) {
     const code = (created.error ?? 'failed').trim();
-    return fail(code, code === 'too_many_pending' ? 429 : httpStatusFor(code));
+    return fail(code, code === 'too_many_pending' || code === 'too_many_rooms_held' ? 429 : httpStatusFor(code));
   }
   const booking = created.data;
 

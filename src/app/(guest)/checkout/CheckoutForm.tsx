@@ -10,8 +10,7 @@ import { DemoPay } from './DemoPay';
 
 type Props = {
   hotelId: string;
-  roomTypeId: string;
-  rooms: number;
+  items: { room_type_id: string; rooms: number }[];
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -57,7 +56,7 @@ export function CheckoutForm(p: Props) {
   // Demo mode: the booking is created once; a failed payment can be retried on the same booking.
   const [pending, setPending] = useState<CheckoutReply | null>(null);
   const [payOpen, setPayOpen] = useState(false);
-  const draftKey = `checkout:${p.hotelId}:${p.roomTypeId}:${p.rooms}:${p.checkIn}:${p.checkOut}:${p.guests}`;
+  const draftKey = `checkout:${p.hotelId}:${p.items.map((i) => `${i.room_type_id}x${i.rooms}`).join(',')}:${p.checkIn}:${p.checkOut}:${p.guests}`;
   const [restored, setRestored] = useState(false);
   const [paid, setPaid] = useState<Paid | null>(null);
   const [again, setAgain] = useState(false);
@@ -107,7 +106,7 @@ export function CheckoutForm(p: Props) {
         hotelId: p.hotelId,
         checkIn: p.checkIn,
         checkOut: p.checkOut,
-        items: [{ room_type_id: p.roomTypeId, rooms: p.rooms }],
+        items: p.items,
         guest: { full_name: v.value.full_name, phone: v.value.phone, email: v.value.email ?? undefined },
         adults: p.guests,
         arrivalWindow: v.value.arrivalWindow ?? undefined,

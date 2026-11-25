@@ -11,7 +11,9 @@ export type WhatsAppTemplate =
   | { name: 'needs_attention_owner'; to: string; params: { what: string; code: string } }
   | { name: 'car_request_owner'; to: string; params: { code: string; seats: string; from: string; when: string } }
   | { name: 'bike_request_owner'; to: string; params: { code: string; bikes: string; days: string; pickup: string } }
-  | { name: 'cancel_request_owner'; to: string; params: { code: string; reason: string } };
+  | { name: 'cancel_request_owner'; to: string; params: { code: string; reason: string } }
+  | { name: 'cancel_received_guest'; to: string; params: { guestName: string; code: string; hotel: string; link: string } }
+  | { name: 'booking_cancelled_guest'; to: string; params: { guestName: string; code: string; hotel: string; refund: string; link: string } };
 
 export interface WhatsAppSender {
   send(msg: WhatsAppTemplate): Promise<{ ok: boolean; id?: string; error?: string }>;

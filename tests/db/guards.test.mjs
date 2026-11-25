@@ -108,7 +108,7 @@ test('website_checkout: one visitor cannot hold more rooms than the cap, even wi
   // River View has 8 rooms, so unpaid holds may take 4 in all (0020); the per-visitor cap here is 3.
   await site(db, { rooms: 2, phone: '+919800000001', maxRooms: 3 });
   await site(db, { rooms: 1, phone: '+919800000002', maxRooms: 3 });
-  await assert.rejects(site(db, { rooms: 1, phone: '+919800000003', maxRooms: 3 }), /too_many_pending/, 'over the per-visitor cap');
+  await assert.rejects(site(db, { rooms: 1, phone: '+919800000003', maxRooms: 3 }), /too_many_rooms_held/, 'over the per-visitor cap');
   const other = await site(db, { rooms: 1, phone: '+919800000004', ip: '198.51.100.9', maxRooms: 3 });
   assert.ok(other.id, 'another visitor is not affected');
   const stored = await one(db, 'select checkout_ip_hash from public.bookings where id = $1', [other.id]);

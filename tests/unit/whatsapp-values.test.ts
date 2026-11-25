@@ -12,10 +12,12 @@ const ALL: WhatsAppTemplate[] = [
   { name: 'car_request_owner', to: '+919000000000', params: { code: 'TEST-0001', seats: '7', from: 'Hubli', when: '' } },
   { name: 'bike_request_owner', to: '+919000000000', params: { code: 'TEST-0001', bikes: '2', days: '1', pickup: '' } },
   { name: 'cancel_request_owner', to: '+919000000000', params: { code: 'TEST-0001', reason: 'Plans changed' } },
+  { name: 'cancel_received_guest', to: '+919000000000', params: { guestName: 'Test Guest', code: 'TEST-0001', hotel: 'Test Resort', link: 'https://example.test/b' } },
+  { name: 'booking_cancelled_guest', to: '+919000000000', params: { guestName: '', code: 'TEST-0001', hotel: 'Test Resort', refund: '₹9,400', link: 'https://example.test/b' } },
 ];
 const COUNT: Record<string, number> = {
   booking_confirmed_guest: 5, booking_new_reception: 4, booking_new_owner: 3, needs_attention_owner: 2,
-  car_request_owner: 4, bike_request_owner: 4, cancel_request_owner: 2,
+  car_request_owner: 4, bike_request_owner: 4, cancel_request_owner: 2, cancel_received_guest: 4, booking_cancelled_guest: 5,
 };
 
 test('whatsapp: each template gets the right number of values, in the guide order, never empty', () => {
@@ -26,6 +28,7 @@ test('whatsapp: each template gets the right number of values, in the guide orde
   }
   assert.deepEqual(templateValues(ALL[0]), ['Test Guest', 'Test Resort', '10 Dec → 12 Dec', 'TEST-0001', 'https://example.test/b']);
   assert.deepEqual(templateValues(ALL[2]), ['Test Resort', '₹9,400', 'TEST-0001']);
+  assert.deepEqual(templateValues(ALL[8]), ['Guest', 'TEST-0001', 'Test Resort', '₹9,400', 'https://example.test/b'], 'empty name → Guest');
 });
 
 test('whatsapp: payment problem is a sentence, not a code word', () => {

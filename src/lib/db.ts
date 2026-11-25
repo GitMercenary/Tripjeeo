@@ -47,6 +47,18 @@ async function bootLocalDb(): Promise<LocalDb> {
   } catch (e) {
     console.warn('[local db] sheet sync at start failed:', e instanceof Error ? e.message : e);
   }
+  // Demo only: one test desk phone per hotel, so the "new booking" message to the hotel shows in the inbox.
+  try {
+    await db.exec(`
+      with h as (select id, row_number() over (order by name) n from public.hotels),
+      u as (insert into auth.users (id, phone)
+              select gen_random_uuid(), '+9190000' || lpad((80000 + n)::text, 5, '0') from h returning id, phone)
+      insert into public.profiles (id, role, hotel_id, full_name, phone)
+        select u.id, 'reception', h.id, 'Demo desk', u.phone
+          from u join h on '+9190000' || lpad((80000 + h.n)::text, 5, '0') = u.phone;`);
+  } catch (e) {
+    console.warn('[local db] demo desk phones not added:', e instanceof Error ? e.message : e);
+  }
   return db;
 }
 

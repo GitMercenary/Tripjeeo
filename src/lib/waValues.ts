@@ -49,5 +49,9 @@ export function templateValues(m: WhatsAppTemplate): string[] {
       return [c(m.params.code), c(m.params.bikes), c(m.params.days), c(m.params.pickup)];
     case 'cancel_request_owner':
       return [c(m.params.code), c(m.params.reason)];
+    case 'cancel_received_guest':
+      return [c(m.params.guestName, 'Guest'), c(m.params.code), c(m.params.hotel), c(m.params.link)];
+    case 'booking_cancelled_guest':
+      return [c(m.params.guestName, 'Guest'), c(m.params.code), c(m.params.hotel), c(m.params.refund), c(m.params.link)];
   }
 }

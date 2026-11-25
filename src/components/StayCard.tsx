@@ -32,9 +32,8 @@ export function StayCard({ h, dated, nights, carry, saved, removeOnUnsave }: Pro
               <span className="tag tag-no">Sold out on these dates</span>
             ) : (
               <>
-                <span className="mute small">
-                  {h.rooms_left !== null && h.rooms_left <= 3 ? <span className="tag tag-warn">Only {h.rooms_left} left</span> : 'Total'}
-                </span>
+                {h.rooms_left !== null && h.rooms_left <= 3 && <span className="tag tag-warn">Only {h.rooms_left} left</span>}
+                <span className="mute small">Total</span>
                 <span className="amount">{formatPaise(h.total_paise ?? 0)}</span>
                 <span className="mute small nights">for {nights} {nights === 1 ? 'night' : 'nights'}</span>
               </>

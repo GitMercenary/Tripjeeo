@@ -1,6 +1,7 @@
 // Owner-only "Send refund now": sends a refund that is still pending (or failed last time) through Razorpay.
 // Works only when Razorpay is on. The SQL claim (claim_refund_send) makes sure one refund is never sent twice.
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { notifyRefundSent } from '@/lib/notify';
 import { createUserClient } from '@/lib/supabase/server';
 import { forbiddenOrigin, readJson, sameOrigin, staffUser } from '@/lib/http';
 import { isUuid } from '@/lib/validate';
@@ -32,5 +33,6 @@ export async function POST(req: Request) {
   if (paymentsMode() !== 'razorpay') return NextResponse.json({ error: 'razorpay_off' }, { status: 409 });
 
   const sent = await sendRefund(user, id);
+  if (sent.ok) after(() => notifyRefundSent(id)); // the guest is told the money is now on its way
   return sent.ok ? NextResponse.json(sent) : NextResponse.json({ error: sent.error }, { status: sent.status });
 }

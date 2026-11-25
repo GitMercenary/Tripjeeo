@@ -7,6 +7,7 @@ import { CancelBooking } from './CancelBooking';
 import { SendRefund } from './SendRefund';
 import { paymentsMode, type PaymentsMode } from '@/lib/payments';
 import { canSendRefund } from '@/lib/refundPlan';
+import { formatPhone } from '@/lib/validate';
 
 export const metadata = { title: 'Bookings' };
 export const dynamic = 'force-dynamic';
@@ -101,14 +102,17 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     <td className="nowrap">
                       <strong>{b.code}</strong>
                       <div><span className={`tag ${STATUS_TAG[b.status] ?? ''}`}>{STATUS_TEXT[b.status] ?? b.status}</span></div>
-                      {b.needs_attention && <div><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
+                      {b.status === 'cancel_requested' && b.cancel_request_reason && (
+                        <div className="small" style={{ whiteSpace: 'normal', maxWidth: 220 }}>Reason: {b.cancel_request_reason.replace(/^Guest:\s*/, '')}</div>
+                      )}
+                      {b.needs_attention &&<div><span className="tag tag-no">Check: {b.needs_attention.replace(/_/g, ' ')}</span></div>}
                       <div className="small mute">{b.source === 'website' ? 'Online' : b.source.replace('_', '-')}</div>
                     </td>
-                    <td>{b.guest}<div className="small mute nowrap">{b.phone}</div></td>
+                    <td>{b.guest}<div className="small mute nowrap">{formatPhone(b.phone)}</div></td>
                     <td>{b.hotel}<div className="small mute">{b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')}</div></td>
                     <td className="nowrap">{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
                     <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} mode={mode} /></div></td>
-                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
+                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={b.paid_paise} guestReason={b.status === 'cancel_requested' ? b.cancel_request_reason : null} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

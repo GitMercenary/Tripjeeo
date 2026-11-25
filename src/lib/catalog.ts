@@ -76,6 +76,8 @@ export type Quote = {
 
 /** Paid bookings: the guest sees "You're booked", the receipt and the car/bike requests. */
 export const isConfirmed = (status: string) => ['confirmed', 'checked_in', 'completed'].includes(status);
+/** Money was taken for this booking (also while a cancel request is open, or after a cancellation). */
+export const wasPaid = (b: { status: string; paid_paise: number }) => isConfirmed(b.status) || b.paid_paise > 0;
 
 export type GuestBooking = {
   code: string;
@@ -88,7 +90,11 @@ export type GuestBooking = {
   arrival_window: string | null;
   total_paise: number;
   paid_paise: number;
+  paid_at: string | null;
+  payment_ref: string | null;
   guest_name: string;
+  guest_phone: string;
+  refund: { amount_paise: number; status: 'pending' | 'processed' | 'failed' | 'not_applicable'; created_at: string; processed_at: string | null } | null;
   hold_expires_at: string | null;
   hold_live: boolean;
   hotel: { name: string; slug: string; area: string | null; check_in_time: string; check_out_time: string; cancellation_policy: string | null; maps_url: string | null };

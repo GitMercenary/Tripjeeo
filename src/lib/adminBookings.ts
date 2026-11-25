@@ -18,7 +18,7 @@ export type AdminBooking = {
   id: string; code: string; status: BookingStatus; source: string;
   check_in: string; check_out: string; adults: number; children: number;
   total_paise: number; paid_paise: number; paid_at: string | null; created_at: string; needs_attention: string | null;
-  arrival_window: string | null; notes: string | null;
+  arrival_window: string | null; notes: string | null; cancel_request_reason: string | null;
   hotel: string; guest: string; phone: string;
   rooms: { name: string; rooms: number }[];
   refunds: { id: string; kind: string; amount_paise: number; status: string; razorpay_payment_id: string | null }[];
@@ -57,7 +57,7 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
   if (isSupabaseConfigured()) {
     const db = await createUserClient();
     let q = db.from('bookings').select(
-      'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention, arrival_window, notes,'
+      'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention, arrival_window, notes, cancel_request_reason,'
       + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(id, kind, amount_paise, status, razorpay_payment_id)');
     if (f.hotel) q = q.eq('hotel_id', f.hotel);
     if (f.status) q = q.eq('status', f.status);
@@ -84,7 +84,7 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
 
   const rows = await localQuery<AdminBooking>(
     `select b.id, b.code, b.status, b.source, b.check_in::text, b.check_out::text, b.adults, b.children, b.total_paise, b.paid_paise,
-            b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, h.name as hotel, g.full_name as guest, g.phone,
+            b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, b.cancel_request_reason, h.name as hotel, g.full_name as guest, g.phone,
             coalesce((select json_agg(json_build_object('name', rt.name, 'rooms', i.rooms) order by rt.name)
                         from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), '[]') as rooms,
             coalesce((select json_agg(json_build_object('id', r.id, 'kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status, 'razorpay_payment_id', r.razorpay_payment_id) order by r.created_at)
