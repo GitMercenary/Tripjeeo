@@ -160,11 +160,16 @@ export type OnlineBooking = { code: string; guest: string; guests: number; check
 export type BoxWrite = { tab: string; row: number; col: number; value: string };
 
 /** "ONLINE · TJ-4821 · Test Guest · 2 guests" */
-export const onlineText = (b: OnlineBooking) => `${ONLINE_TAG} · ${b.code} · ${b.guest.trim() || 'Guest'} · ${b.guests} guest${b.guests === 1 ? '' : 's'}`;
+// The "·" in a guest's name is dropped, so a name can never look like another booking's code.
+export const onlineText = (b: OnlineBooking) =>
+  `${ONLINE_TAG} · ${b.code} · ${b.guest.replace(/[·\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Guest'} · ${b.guests} guest${b.guests === 1 ? '' : 's'}`;
 
 /** True when a box belongs to this online booking (the hotel may have moved it to another room, that's fine). */
-export const isBookingBox = (v: unknown, code: string) =>
-  isOnline(v) && String(v).split('·').some((p) => p.trim().toUpperCase() === code.trim().toUpperCase());
+export const isBookingBox = (v: unknown, code: string) => {
+  if (!isOnline(v)) return false;
+  const parts = String(v).split('·'); // ONLINE · code · guest · n guests: the code is always the second part
+  return parts.length > 1 && parts[1].trim().toUpperCase() === code.trim().toUpperCase();
+};
 
 const nightsOf = (from: string, to: string) => {
   const out: string[] = [];
@@ -203,12 +208,21 @@ export function planBooking(tabs: GridTab[], rooms: GridRoom[], b: OnlineBooking
     return [{ night, col, ...month }];
   });
 
+  // Boxes of this booking the hotel moved to a room type the booking doesn't have still count (never written twice).
+  const mine = new Set(b.rooms.map((r) => r.name));
+  const strays = new Map<string, number>();
+  for (const n of nights) strays.set(n.night, n.layout.rows.filter((r) => !mine.has(r.room) && isBookingBox(at(n.tab, r.row, n.col), b.code)).length);
+
   for (const item of b.rooms) {
     const slots = nights.map((n) => {
       const rows = n.layout.rows.filter((r) => r.room === item.name);
       if (!rows.length) once(`"${n.tab.name}" tab has no rows for ${item.name}`);
       const have = rows.filter((r) => isBookingBox(at(n.tab, r.row, n.col), b.code)).length;
-      return { ...n, rows, need: rows.length ? Math.max(0, item.rooms - have) : 0 };
+      let need = rows.length ? Math.max(0, item.rooms - have) : 0;
+      const credit = Math.min(strays.get(n.night) ?? 0, need);
+      strays.set(n.night, (strays.get(n.night) ?? 0) - credit);
+      need -= credit;
+      return { ...n, rows, need };
     });
     const free = (s: (typeof slots)[number], row: number) => !filled(at(s.tab, row, s.col)) && !planned.has(`${s.tab.name}|${row}|${s.col}`);
     const put = (s: (typeof slots)[number], row: number) => {

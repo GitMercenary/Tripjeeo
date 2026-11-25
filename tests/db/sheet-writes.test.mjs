@@ -71,16 +71,21 @@ test('a to-do left half done by a stopped server is picked up again after 5 minu
   assert.equal((await claim(db)).length, 1);
 });
 
-test('cancelling: a booking never written is skipped, a cancel to-do is added', async () => {
+test('cancelling: a booking never tried is skipped and nothing is queued; one that was tried gets a cancel to-do', async () => {
   const db = await freshDb();
   await withSheet(db);
   const b = await paid(db, 'order_sw5');
   await cancel(db, b.id);
-  assert.deepEqual((await jobs(db)).map((x) => `${x.kind}:${x.status}`), ['book:skipped', 'cancel:pending']);
+  assert.deepEqual((await jobs(db)).map((x) => `${x.kind}:${x.status}`), ['book:skipped']);
+  const b2 = await paid(db, 'order_sw5b');
+  const [first] = await claim(db);
+  await done(db, first.id, false, 'Google down');
+  await cancel(db, b2.id);
+  assert.deepEqual((await jobs(db)).map((x) => `${x.kind}:${x.status}`).sort(), ['book:skipped', 'book:skipped', 'cancel:pending']);
   const [j] = await claim(db);
   assert.equal(j.kind, 'cancel');
   assert.equal(j.reason, 'Test: plans changed');
-  assert.equal(j.refund_paise, b.total_paise);
+  assert.equal(j.refund_paise, b2.total_paise);
   assert.ok(j.cancelled_on);
 });
 

@@ -62,19 +62,37 @@ export async function accessToken(key: GoogleKey, f: Fetch = fetch): Promise<str
   return j.access_token;
 }
 
-/** Calls the Sheets API and turns Google's errors into sentences for the admin page. */
-async function call<T>(url: string, token: string, key: GoogleKey, f: Fetch, body?: unknown): Promise<T> {
-  let res: Response;
+/** One request to the Sheets API. A network problem becomes a sentence for the admin page. */
+async function send(url: string, token: string, f: Fetch, body?: unknown): Promise<Response> {
   const init: RequestInit = body === undefined
     ? { headers: { authorization: `Bearer ${token}` } }
     : { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) };
-  try { res = await f(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }
+  try { return await f(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(15000) }); }
   catch { throw new GoogleError('Could not reach Google Sheets: try again in a minute'); }
-  if (res.status === 403) throw new GoogleError(`the sheet is not shared with ${key.client_email} (Share → add that email as Editor)`);
+}
+
+/** Calls the Sheets API and turns Google's errors into sentences for the admin page. */
+async function call<T>(url: string, token: string, key: GoogleKey, f: Fetch, body?: unknown): Promise<T> {
+  let res = await send(url, token, f, body);
+  if (res.status === 401) {
+    // The saved sign-in ran out or was revoked: drop it and sign in again, once (otherwise every retry reuses the bad one).
+    cache.delete(key.client_email);
+    res = await send(url, await accessToken(key, f), f, body);
+  }
+  if (res.status === 403) {
+    const why = await res.text().catch(() => '');
+    if (/SERVICE_DISABLED|accessNotConfigured|has not been used in project/i.test(why)) {
+      throw new GoogleError('the Google Sheets API is switched off in the Google Cloud project of the key (turn on "Google Sheets API" there)');
+    }
+    if (/rateLimitExceeded|RATE_LIMIT|quota/i.test(why)) throw new GoogleError('Google says the quota is used up: sync again in a minute');
+    throw new GoogleError(`the sheet is not shared with ${key.client_email} (Share → add that email as Editor)`);
+  }
   if (res.status === 404) throw new GoogleError('the sheet link is wrong or the sheet was deleted');
   if (res.status === 429) throw new GoogleError('Google says too many requests: sync again in a minute');
+  if (res.status === 401) throw new GoogleError('Google refused the sign-in again: check GOOGLE_SERVICE_ACCOUNT_KEY');
   if (!res.ok) throw new GoogleError(`Google Sheets error ${res.status}: try again later`);
-  return (await res.json()) as T;
+  try { return (await res.json()) as T; }
+  catch { throw new GoogleError('Google sent an answer we could not read: try again in a minute'); }
 }
 
 /** Tab names in a spreadsheet. */

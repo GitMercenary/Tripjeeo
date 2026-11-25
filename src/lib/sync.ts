@@ -14,6 +14,17 @@ export async function runSync(): Promise<{ ok: true; run: SyncRun } | { ok: fals
     const sheet = await loadSheet();
     source = sheet.source;
     if (!sheet.hotels.length) throw new Error(sheet.warnings[0] ?? 'The Resorts tab is empty');
+    // A room or live hotel that has bookings can't leave the sheet: a rename looks the same as a removal, and the
+    // new room would start with no bookings (double booking). To stop selling, set active to no / the hotel to hidden.
+    const gone = await rpc<{ kind: string; resort: string; room: string | null; bookings: number; night: string }[]>('sync_removal_conflicts',
+      { p_hotels: sheet.hotels, p_rooms: sheet.rooms, p_keep: sheet.keep });
+    if (gone.error) throw new Error(gone.error);
+    if (gone.data?.length) {
+      throw new Error('Nothing was changed. ' + gone.data.map((g) => g.kind === 'hotel'
+        ? `${g.resort}: not in the Resorts tab any more, but it has ${g.bookings} booking${g.bookings === 1 ? '' : 's'} from ${g.night}`
+        : `${g.resort}, ${g.room}: not in the Rooms tab any more (or its name changed), but it has ${g.bookings} booking${g.bookings === 1 ? '' : 's'} from ${g.night}`).join(' · ')
+        + '. To stop selling it, set "active" to no in the Rooms tab (or the status to hidden in the Resorts tab) instead of deleting or renaming the row, and sync again.');
+    }
     // Never let the sheet drop a room count below rooms guests have already booked.
     const clash = await rpc<{ resort: string; room: string; sheet: number; booked: number; night: string }[]>('sync_room_conflicts', { p_rooms: sheet.rooms });
     if (clash.error) throw new Error(clash.error);
@@ -27,7 +38,7 @@ export async function runSync(): Promise<{ ok: true; run: SyncRun } | { ok: fals
     const message = warningsMessage([...sheet.warnings, ...avail.warnings, ...(await sheetWriteProblems())]);
     const res = await rpc<SyncRun>('sync_all', {
       p_hotels: sheet.hotels, p_rooms: sheet.rooms, p_taken: avail.taken, p_replace: avail.replace, p_sheets: avail.sheets,
-      p_source: sheet.source, p_message: message,
+      p_source: sheet.source, p_message: message, p_keep: sheet.keep,
     });
     if (res.error || !res.data) throw new Error(res.error ?? 'Sync returned nothing');
     return { ok: true, run: res.data };
