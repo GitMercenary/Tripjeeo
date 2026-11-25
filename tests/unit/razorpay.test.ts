@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { findOurRefund, parsePaymentEvent, parseRefundEvent, sendOnce, verifyPaymentSignature, verifyWebhookSignature } from '../../src/lib/razorpay.ts';
+import { findOurRefund, parsePaymentEvent, parseRefundEvent, sendOnce, verifyPaymentSignature, verifyWebhookSignature, webhookEventId } from '../../src/lib/razorpay.ts';
 
 const secret = 'test_webhook_secret_not_real';
 const body = JSON.stringify({
@@ -44,6 +44,25 @@ test('parsePaymentEvent: payment.captured and order.paid confirm; others ignored
   assert.equal(parsePaymentEvent({ event: 'payment.failed', payload: {} }), null);
   assert.equal(parsePaymentEvent({ event: 'payment.captured', payload: {} }), null);
   assert.equal(parsePaymentEvent(null), null);
+});
+
+test('parsePaymentEvent: only a captured INR payment with string ids and a whole positive amount', () => {
+  const ev = (entity: Record<string, unknown>) => parsePaymentEvent({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', amount: 500, status: 'captured', currency: 'INR', ...entity } } } });
+  assert.ok(ev({}));
+  assert.equal(ev({ currency: 'USD' }), null);
+  assert.equal(ev({ status: 'failed' }), null);
+  assert.equal(ev({ amount: 5.5 }), null);
+  assert.equal(ev({ amount: 0 }), null);
+  assert.equal(ev({ amount: 1e20 }), null);
+  assert.equal(ev({ id: 123 }), null);
+  assert.equal(ev({ order_id: { x: 1 } }), null);
+});
+
+test('webhookEventId: header first, else the same id for the same event', () => {
+  const b = { event: 'payment.captured', payload: { payment: { entity: { id: 'pay_1' } } } };
+  assert.equal(webhookEventId('evt_1', b), 'evt_1');
+  assert.equal(webhookEventId(null, b), 'payment.captured:pay_1');
+  assert.equal(webhookEventId(null, b), webhookEventId(null, b));
 });
 
 // ---- refunds: never send twice, and read Razorpay's refund messages

@@ -16,6 +16,48 @@ const ERRORS: Record<string, string> = {
   login: 'Your login ran out. Log in again.',
 };
 
+/** "I refunded it another way" → note → POST /api/admin/refund/manual. Shown for every pending/failed refund. */
+export function ManualRefund({ refundId, amountPaise }: { refundId: string; amountPaise: number }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) return <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(true)}>Paid by hand…</button>;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!note.trim()) return setError('Write how it was paid, e.g. "Bank transfer 12 Dec".');
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/refund/manual', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refundId, note: note.trim() }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) { setError(ERRORS[j.error ?? ''] ?? 'Could not save. Try again.'); return; }
+      setOpen(false);
+      router.refresh();
+    } catch {
+      setError('No connection. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="send-refund" onSubmit={save}>
+      <label className="small">You refunded {formatPaise(amountPaise)} another way? How (saved with the refund)
+        <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Razorpay dashboard, bank transfer" />
+      </label>
+      <button type="submit" className="btn btn-small" disabled={busy}>{busy ? 'Saving…' : 'Mark as paid'}</button>{' '}
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => setOpen(false)}>Back</button>
+      {error && <p className="small cancel-error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
 /** "Send refund now" → confirm → POST /api/admin/refund/send. Only shown when Razorpay is on. */
 export function SendRefund({ refundId, amountPaise }: { refundId: string; amountPaise: number }) {
   const router = useRouter();

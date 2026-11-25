@@ -18,7 +18,7 @@ export async function readJson<T>(req: Request, maxBytes = 16 * 1024): Promise<{
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('not an object');
     return { ok: true, body: body as T };
   } catch {
-    return { ok: false, res: NextResponse.json({ error: 'bad json' }, { status: 400 }) };
+    return { ok: false, res: NextResponse.json({ error: 'bad_json' }, { status: 400 }) };
   }
 }
 

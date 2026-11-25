@@ -7,6 +7,8 @@ export const ATTENTION: Record<string, string> = {
   paid_no_room: 'the guest paid but the rooms were no longer free',
   paid_after_cancel: 'the guest paid after the booking was cancelled',
   duplicate_payment: 'the guest paid twice for the same booking, refund the extra payment',
+  overpaid: 'the guest paid more than the booking costs, refund the extra amount',
+  payment_error: 'a payment arrived that could not be recorded, check Razorpay',
 };
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,7 +38,7 @@ export function templateValues(m: WhatsAppTemplate): string[] {
   const c = cleanValue;
   switch (m.name) {
     case 'booking_confirmed_guest':
-      return [c(m.params.guestName, 'Guest'), c(m.params.hotel), c(m.params.dates), c(m.params.code), c(m.params.link)];
+      return [c(m.params.guestName, 'Guest'), c(m.params.hotel), c(m.params.dates), c(m.params.code), c(m.params.amount), c(m.params.link)];
     case 'booking_new_reception':
       return [c(m.params.hotel), c(m.params.rooms), c(m.params.dates), c(m.params.code)];
     case 'booking_new_owner':

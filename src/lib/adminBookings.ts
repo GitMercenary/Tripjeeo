@@ -3,6 +3,7 @@ import { isSupabaseConfigured } from '@/lib/env';
 import { createUserClient } from '@/lib/supabase/server';
 import { dbMode, localQuery } from '@/lib/db';
 import { isUuid } from '@/lib/validate';
+import { isUsableDate } from '@/lib/dates';
 
 /**
  * The owner's bookings list. With Supabase it is read with the owner's own login, so the database rules (RLS)
@@ -25,7 +26,6 @@ export type AdminBooking = {
 };
 
 export const LIMIT = 200;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Only well-formed filter values are used (anything else is ignored). */
 export function cleanFilter(q: Record<string, string | string[] | undefined>): BookingFilter {
@@ -33,8 +33,8 @@ export function cleanFilter(q: Record<string, string | string[] | undefined>): B
   const f: BookingFilter = {};
   const hotel = one('hotel'), from = one('from'), to = one('to'), status = one('status');
   if (hotel && isUuid(hotel)) f.hotel = hotel;
-  if (from && DATE.test(from)) f.from = from;
-  if (to && DATE.test(to)) f.to = to;
+  if (isUsableDate(from)) f.from = from;
+  if (isUsableDate(to)) f.to = to;
   if (status && (STATUSES as readonly string[]).includes(status)) f.status = status as BookingStatus;
   return f;
 }

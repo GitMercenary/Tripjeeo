@@ -43,7 +43,7 @@ test('a second, different payment on a paid booking is flagged, and retries neve
   assert.equal(await pay(db, 'order_dup', 'pay_a', b.total_paise), 'confirmed');
   assert.equal(await pay(db, 'order_dup', 'pay_a', b.total_paise), 'already_processed');
   assert.equal(await pay(db, 'order_dup', 'pay_b', b.total_paise), 'duplicate_payment', 'guest charged twice → owner told');
-  assert.equal(await pay(db, 'order_dup', 'pay_b', b.total_paise), 'duplicate_payment', 'retry of the 2nd payment changes nothing');
+  assert.equal(await pay(db, 'order_dup', 'pay_b', b.total_paise), 'already_processed', 'retry of the 2nd payment changes nothing (owner told once)');
   const after = await one(db, 'select status, paid_paise, needs_attention from bookings where id = $1', [b.id]);
   assert.deepEqual(after, { status: 'confirmed', paid_paise: b.total_paise * 2, needs_attention: 'duplicate_payment' });
 });
@@ -56,8 +56,8 @@ test('payment after cancel: counted once even when Razorpay retries', async () =
   await db.query(`update bookings set status = 'cancelled' where id = $1`, [b.id]);
   await db.query(`select set_config('app.reason', '', false)`);
   assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'paid_after_cancel');
-  assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'paid_after_cancel');
-  assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'paid_after_cancel');
+  assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'already_processed');
+  assert.equal(await pay(db, 'order_late', 'pay_x', b.total_paise), 'already_processed');
   assert.equal((await one(db, 'select paid_paise from bookings where id = $1', [b.id])).paid_paise, b.total_paise, 'not tripled');
 });
 

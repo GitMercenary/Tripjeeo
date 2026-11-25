@@ -40,7 +40,7 @@ export function PayNow({ code, token, amountLabel, guestName }: { code: string; 
     } catch (err) {
       const m = err instanceof Error ? err.message : '';
       setProblem(MESSAGES[m] ?? checkoutErrorMessage(m));
-      if (m === 'hold_expired') router.refresh();
+      if (m === 'hold_expired' || m === 'already_paid') router.refresh();
       setBusy(false);
     }
   }

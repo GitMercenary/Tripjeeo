@@ -10,7 +10,7 @@ export { niceWhen };
 export function waText(m: WhatsAppTemplate): string {
   switch (m.name) {
     case 'booking_confirmed_guest':
-      return `Hi ${m.params.guestName}, your stay at ${m.params.hotel} is confirmed ✅\n\nDates: ${m.params.dates}\nBooking: ${m.params.code}\n\nYour booking and receipt:\n${m.params.link}`;
+      return `Hi ${m.params.guestName}, your stay at ${m.params.hotel} is confirmed ✅\n\nDates: ${m.params.dates}\nBooking: ${m.params.code}\nPaid: ${m.params.amount}\n\nYour booking and receipt:\n${m.params.link}`;
     case 'booking_new_reception':
       return `New booking at ${m.params.hotel}\n${m.params.rooms}\n${m.params.dates}\nBooking ${m.params.code}`;
     case 'booking_new_owner':

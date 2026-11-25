@@ -16,7 +16,7 @@ type NotifyData = {
   desk_phones: string[];
 };
 type ByCode = {
-  code: string; token: string; status: string; paid_paise: number; refund_paise: number; refund_status: string | null;
+  code: string; token: string; status: string; paid_paise: number; refund_paise: number; refund_status: string | null; refund_manual?: boolean;
   hotel: { name: string; area: string | null };
   guest: { name: string; phone: string; email: string | null };
 };
@@ -58,7 +58,7 @@ export async function notifyBookingConfirmed(orderId: string) {
   if (site) {
     const link = `${site}/booking/${b.code}?t=${b.token}`;
     const receiptLink = `${site}/booking/${b.code}/receipt?t=${b.token}`;
-    sends.push(sendWhatsApp({ name: 'booking_confirmed_guest', to: b.guest.phone, params: { guestName: b.guest.name, hotel, dates, code: b.code, link } }, b.code));
+    sends.push(sendWhatsApp({ name: 'booking_confirmed_guest', to: b.guest.phone, params: { guestName: b.guest.name, hotel, dates, code: b.code, amount: formatPaise(b.paid_paise || b.total_paise), link } }, b.code));
     if (b.guest.email) {
       const mail = emailReceipt({ code: b.code, hotel, area: b.hotel.area, guestName: b.guest.name, checkIn: b.check_in, checkOut: b.check_out,
         rooms: b.rooms, paidPaise: b.paid_paise, link, receiptLink });
@@ -119,7 +119,9 @@ export async function notifyBookingCancelled(bookingId: string) {
   if (!b || !site) return;
   const link = `${site}/booking/${b.code}?t=${b.token}`;
   // Only promise money that has really been sent; otherwise the team follows up.
-  const refund = b.refund_paise <= 0 ? 'no refund, as per the cancellation policy'
+  const refund = b.paid_paise <= 0 ? 'nothing to refund, as no payment was made'
+    : b.refund_paise <= 0 ? 'no refund, as per the cancellation policy'
+    : b.refund_status === 'processed' && b.refund_manual ? `${formatPaise(b.refund_paise)} refunded by our team`
     : b.refund_status === 'processed' ? `${formatPaise(b.refund_paise)} sent to the account you paid from, it arrives in 5 to 7 working days`
     : `${formatPaise(b.refund_paise)}, our team will contact you about sending it`;
   const sends: Promise<unknown>[] = [
@@ -146,9 +148,16 @@ export async function notifyNeedsAttention(orderId: string, what: string) {
   if (owner && b) await sendWhatsApp({ name: 'needs_attention_owner', to: owner, params: { what, code: b.code } }, b.code).catch(() => undefined);
 }
 
-/** After a payment is processed (webhook or demo pay): tell the guest and team, or flag a problem to the owner. */
+/** confirm_booking_payment answers that mean "the booking is now paid" (guest + hotel told, sheet updated). */
+export const isPaidResult = (result: string | null | undefined) => result === 'confirmed' || result === 'confirmed_overpaid';
+
+/**
+ * After a payment is processed (webhook or demo pay): tell the guest and team, or flag a problem to the owner.
+ * Only the first time: a repeat of a payment answers 'already_processed', which sends nothing.
+ */
 export async function notifyPaymentResult(orderId: string, result: string | null) {
-  if (result === 'confirmed') await notifyBookingConfirmed(orderId);
+  if (isPaidResult(result)) await notifyBookingConfirmed(orderId);
+  if (result === 'confirmed_overpaid') await notifyNeedsAttention(orderId, 'overpaid');
   else if (result && ['amount_mismatch', 'paid_no_room', 'paid_after_cancel', 'duplicate_payment'].includes(result)) {
     await notifyNeedsAttention(orderId, result);
   }

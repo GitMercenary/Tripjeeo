@@ -33,6 +33,8 @@ export type StayRoomType = {
   need: number;
   /** Rooms free on every night of the stay. null without dates. */
   free: number | null;
+  /** Most rooms of this type one guest can book online right now (free, and within the unpaid-hold share). */
+  online_max?: number | null;
   /** One room, whole stay. null without dates. */
   stay_paise: number | null;
 };

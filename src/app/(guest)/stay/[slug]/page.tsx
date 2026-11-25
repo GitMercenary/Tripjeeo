@@ -94,7 +94,8 @@ export default async function StayPage({ params, searchParams }: Props) {
 
       {hotel.room_types.map((r) => {
         const fits = r.free !== null && r.free >= r.need;
-        const maxRooms = Math.min(r.free ?? 0, 20);
+        // Never offer more than can be booked online at once (free rooms and the unpaid-hold share).
+        const maxRooms = Math.min(r.online_max ?? r.free ?? 0, r.free ?? 0, 20);
         return (
           <div key={r.id} className="card room">
             {/* Left: photo, name, facts. Right (PC) / below (phone): price and Reserve. */}
@@ -137,8 +138,14 @@ export default async function StayPage({ params, searchParams }: Props) {
                   </div>
                   {r.free <= 3 ? <span className="tag tag-warn">Only {r.free} left</span> : <span className="tag tag-ok">{r.free} free</span>}
                 </div>
-                {!fits && <div className="small mute">{s.guests} guests need {r.need} of these rooms.</div>}
-                <RoomPicker page={page} id={r.id} max={maxRooms} pricePaise={r.stay_paise} />
+                {r.need > 1 && (
+                  <div className="small mute">
+                    {s.guests} guests need {r.need} of these rooms{fits ? '' : `, and only ${r.free} ${r.free === 1 ? 'is' : 'are'} free`}.
+                  </div>
+                )}
+                {maxRooms > 0
+                  ? <RoomPicker page={page} id={r.id} max={maxRooms} pricePaise={r.stay_paise} />
+                  : <div className="small mute">Other guests are paying for these rooms right now. Try again in a few minutes.</div>}
               </div>
             )}
             </div>

@@ -4,11 +4,11 @@ import { isOwner } from '@/lib/adminAuth';
 import { listHotels, todayIst } from '@/lib/adminBookings';
 import { availabilityGrid, cellNote, cellState, DAYS, type GridRow } from '@/lib/adminAvailability';
 import { isUuid } from '@/lib/validate';
+import { isUsableDate } from '@/lib/dates';
 
 export const metadata = { title: 'Availability' };
 export const dynamic = 'force-dynamic';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' });
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
@@ -24,7 +24,7 @@ export default async function Availability({ searchParams }: { searchParams: Pro
   if (!(await isOwner())) redirect('/admin/login?why=no-access');
   const q = await searchParams;
   const today = todayIst();
-  const asked = typeof q.from === 'string' && DATE.test(q.from) && !Number.isNaN(Date.parse(q.from)) ? q.from : today;
+  const asked = isUsableDate(q.from) ? q.from : today;
   const from = asked < today ? today : asked; // past nights are not shown
   const hotel = typeof q.hotel === 'string' && isUuid(q.hotel) ? q.hotel : undefined;
   const [hotels, grid] = await Promise.all([listHotels(), availabilityGrid(from, hotel)]);

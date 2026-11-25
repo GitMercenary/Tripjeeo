@@ -12,9 +12,16 @@ const ERRORS: Record<string, string> = {
   booking_not_found: 'This booking no longer exists. Reload the page.',
   forbidden: 'Only the owner can cancel bookings. Log in again.',
   login: 'Your login ran out. Log in again.',
-  razorpay_refund_failed: 'The booking is cancelled, but Razorpay did not send the money back. Refund it from the Razorpay dashboard.',
-  refund_not_sent: 'The booking is cancelled, but the money was NOT sent back automatically. The refund stays pending: refund the guest from the Razorpay dashboard (or by hand).',
-  bad_request:'Check the refund amount and the reason.',
+  bad_request: 'Check the refund amount and the reason.',
+  cannot_cancel: 'This stay is already over (completed or no-show), so it cannot be cancelled.',
+};
+
+/** Booking cancelled, but the refund did NOT go out (it stays pending in the list). */
+const PENDING: Record<string, string> = {
+  razorpay_refund_failed: 'Cancelled. But Razorpay did not send the money back. Press "Send refund now" later, or refund from the Razorpay dashboard and press "Paid by hand".',
+  payments_off: 'Cancelled. The money was NOT sent back: Razorpay is not on yet. Refund from the Razorpay dashboard or by hand, then press "Paid by hand".',
+  no_online_payment: 'Cancelled. There is no online payment to send the money back to. Refund the guest by hand, then press "Paid by hand".',
+  not_sent: 'Cancelled. But the money was NOT sent back. The refund stays pending: press "Send refund now" or refund by hand and press "Paid by hand".',
 };
 
 /** Cancel button → small form: refund (full / part / none), reason (required), who pays, then confirm. */
@@ -27,6 +34,16 @@ export function CancelBooking({ bookingId, code, paidPaise, guestReason }: { boo
   const [hotelPays, setHotelPays] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null); // cancelled, refund still to send
+
+  if (notice) {
+    return (
+      <div className="cancel-form" role="alert">
+        <p className="small cancel-error">{notice}</p>
+        <button type="button" className="btn btn-small" onClick={() => { setNotice(null); setOpen(false); router.refresh(); }}>OK</button>
+      </div>
+    );
+  }
 
   if (!open) return <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(true)}>Cancel…</button>;
 
@@ -44,10 +61,14 @@ export function CancelBooking({ bookingId, code, paidPaise, guestReason }: { boo
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ bookingId, kind, reason: reason.trim(), deductFromPayout: hotelPays, ...(kind === 'partial' ? { amountPaise } : {}) }),
       });
-      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; refundPending?: boolean; why?: string } | null;
       if (!body?.ok) {
         setError(ERRORS[body?.error ?? ''] ?? `Could not cancel (${res.status}). Try again.`);
-        if (body?.error === 'razorpay_refund_failed' || body?.error === 'refund_not_sent') router.refresh();
+        return;
+      }
+      // Cancelled, but (some of) the money did not go back: keep the form open with the reason, so it's never missed.
+      if (body.refundPending) {
+        setNotice(PENDING[body.why ?? ''] ?? PENDING.not_sent);
         return;
       }
       router.refresh();

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   const b = parsed.body;
   if (!isUuid(b.bookingId) || !['full', 'partial', 'none'].includes(b.kind as string) || typeof b.reason !== 'string' || !b.reason.trim()
       || b.reason.length > 500 || (b.deductFromPayout !== undefined && typeof b.deductFromPayout !== 'boolean')
-      || (b.amountPaise !== undefined && (!Number.isInteger(b.amountPaise) || b.amountPaise < 0))) {
+      || (b.amountPaise !== undefined && (!Number.isInteger(b.amountPaise) || b.amountPaise < 0 || b.amountPaise > 2_147_483_647))) {
     return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   }
 
@@ -61,23 +61,31 @@ export async function POST(req: Request) {
   after(() => notifyBookingCancelled(b.bookingId!)); // tell the guest, with the refund amount
 
   if (refund.status !== 'pending') return NextResponse.json({ ok: true, refunded: 0 }); // nothing to give back
-  // Money to give back but no online payment on record (e.g. paid another way): stays pending, owner is told.
-  if (!refund.razorpay_payment_id) return NextResponse.json({ error: 'refund_not_sent' }, { status: 503 });
 
-  const plan = refundPlan(paymentsMode(), refund.razorpay_payment_id);
-  // Test payment in test mode: nothing to send back, mark it done so the list shows it.
-  if (plan === 'fake') {
-    const mark = { p_refund_id: refund.id, p_razorpay_refund_id: `stub_refund_${refund.id}`, p_ok: true };
-    if (local) await rpc('mark_refund_processed', mark);
-    else await createServiceClient().rpc('mark_refund_processed', mark);
-    return NextResponse.json({ ok: true, refunded: refund.amount_paise, demo: true });
+  // From here the booking IS cancelled. A refund can be split into one line per payment (a guest who paid
+  // twice): each goes back to its own payment. Lines that can't go out now stay pending, and the answer says
+  // so (refundPending + why), so the owner sends them later ("Send refund now") or marks them "Paid by hand".
+  const open = local
+    ? await rpc<Refund[]>('booking_open_refunds', { p_booking_id: b.bookingId })
+    : await createServiceClient().rpc('booking_open_refunds', { p_booking_id: b.bookingId });
+  const lines = ((open.data as Refund[] | null) ?? [refund]);
+  const mode = paymentsMode();
+  let refunded = 0;
+  const why = new Set<string>();
+  let demo = false;
+  for (const line of lines) {
+    if (!line.razorpay_payment_id) { why.add('no_online_payment'); continue; } // paid another way
+    const plan = refundPlan(mode, line.razorpay_payment_id);
+    if (plan === 'fake') { // test payment in test mode: nothing to send back, mark it done so the list shows it
+      const mark = { p_refund_id: line.id, p_razorpay_refund_id: `stub_refund_${line.id}`, p_ok: true };
+      const m = local ? await rpc('mark_refund_processed', mark) : await createServiceClient().rpc('mark_refund_processed', mark);
+      if (m.error) why.add('not_sent'); else { refunded += line.amount_paise; demo = true; }
+      continue;
+    }
+    if (plan === 'hold') { why.add('payments_off'); continue; } // Razorpay not on: stays pending, never marked sent
+    const sent = await sendRefund(user, line.id); // same sender as "Send refund now"
+    if (sent.ok) refunded += sent.refunded;
+    else why.add(sent.error === 'razorpay_refund_failed' ? 'razorpay_refund_failed' : 'not_sent');
   }
-  // Razorpay is not on: the booking is cancelled but the refund stays pending (never marked as sent).
-  if (plan === 'hold') return NextResponse.json({ error: 'refund_not_sent' }, { status: 503 });
-
-  // Razorpay on: same sender as "Send refund now". The booking IS cancelled whatever happens here;
-  // if the money transfer fails the list shows "Refund failed" and the owner can press Send again.
-  const sent = await sendRefund(user, refund.id);
-  if (sent.ok) return NextResponse.json({ ok: true, refunded: sent.refunded });
-  return NextResponse.json({ error: sent.error === 'razorpay_refund_failed' ? sent.error : 'refund_not_sent' }, { status: sent.status });
+  return NextResponse.json({ ok: true, refunded, ...(demo ? { demo } : {}), ...(why.size ? { refundPending: true, why: [...why][0] } : {}) });
 }

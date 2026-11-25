@@ -50,7 +50,7 @@ const fail = (error: string, status = 422) => NextResponse.json({ error }, { sta
 
 export async function POST(req: Request) {
   const mode = paymentsMode();
-  if (mode === 'off') return fail('not configured', 503);
+  if (mode === 'off') return fail('not_configured', 503);
 
   const parsed = await readJson<Body>(req);
   if (!parsed.ok) return parsed.res;
@@ -81,7 +81,8 @@ export async function POST(req: Request) {
     arrivalWindow: str(b.arrivalWindow),
     notes: str(b.notes),
   });
-  if (!g.ok) return fail('guest_details_required');
+  // Name/phone missing is the usual case; a bad email or a too-long note gets its own words.
+  if (!g.ok) return fail(g.errors.fullName || g.errors.phone ? 'guest_details_required' : g.errors.email ? 'bad_email' : 'notes_too_long');
 
   // Anti-abuse: unpaid checkouts hold rooms for 10 minutes, so cap how much one visitor / one phone can hold.
   if (cleanItems.reduce((n, it) => n + it.rooms, 0) > MAX_ROOMS_PER_BOOKING) return fail('too_many_rooms');

@@ -12,6 +12,11 @@ export function isIsoDate(s: unknown): s is string {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** A real date in a sensible range (2000–2100), for date filters in links (30 Feb or year 9999 are refused). */
+export function isUsableDate(s: unknown): s is string {
+  return isIsoDate(s) && s >= '2000-01-01' && s <= '2100-12-31';
+}
+
 /** Today in India (UTC+5:30), whatever the server's time zone is. */
 export function todayIST(now: Date = new Date()): string {
   return new Date(now.getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);

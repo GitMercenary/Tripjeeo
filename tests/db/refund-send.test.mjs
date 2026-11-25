@@ -47,7 +47,7 @@ test('refund send: only the owner; nothing to send without an online payment', a
 // ---- Razorpay's webhook: refund.processed / refund.failed update the line (apply_refund_event)
 const event = (q, id, rfnd, ok) => one(q, 'select * from public.apply_refund_event($1, $2, $3)', [id, rfnd, ok]);
 
-test('refund webhook: processed → sent; failed → failed (Send button comes back); repeats change nothing', async () => {
+test('refund webhook: processed → sent; repeats and a late failed change nothing; failed on a pending line → Send comes back', async () => {
   const { db, id } = await pendingRefund();
   let r = await event(db, id, 'rfnd_A', true);
   assert.equal(r.status, 'processed');
@@ -55,8 +55,11 @@ test('refund webhook: processed → sent; failed → failed (Send button comes b
   r = await event(db, id, 'rfnd_A', true);
   assert.equal(r.status, 'processed');
   r = await event(db, id, 'rfnd_A', false);
+  assert.equal(r.status, 'processed', 'money already went: a late failed never undoes it');
+  const other = await pendingRefund();
+  r = await event(other.db, other.id, 'rfnd_B', false);
   assert.equal(r.status, 'failed');
-  assert.ok(await claim(db, id)); // owner may send again
+  assert.ok(await claim(other.db, other.id)); // owner may send again
 });
 
 test('refund webhook: "processed" fixes a line we marked failed after a timeout', async () => {

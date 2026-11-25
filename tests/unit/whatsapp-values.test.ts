@@ -5,7 +5,7 @@ import type { WhatsAppTemplate } from '../../src/lib/whatsapp.ts';
 
 // The order of {{1}}, {{2}}, … for each template in docs/SETUP-ACCOUNTS.md.
 const ALL: WhatsAppTemplate[] = [
-  { name: 'booking_confirmed_guest', to: '+919000000000', params: { guestName: 'Test Guest', hotel: 'Test Resort', dates: '10 Dec → 12 Dec', code: 'TEST-0001', link: 'https://example.test/b' } },
+  { name: 'booking_confirmed_guest', to: '+919000000000', params: { guestName: 'Test Guest', hotel: 'Test Resort', dates: '10 Dec → 12 Dec', code: 'TEST-0001', amount: '₹9,400', link: 'https://example.test/b' } },
   { name: 'booking_new_reception', to: '+919000000000', params: { hotel: 'Test Resort', rooms: '1 × Deluxe', dates: '10 Dec → 12 Dec', code: 'TEST-0001' } },
   { name: 'booking_new_owner', to: '+919000000000', params: { hotel: 'Test Resort', amount: '₹9,400', code: 'TEST-0001' } },
   { name: 'needs_attention_owner', to: '+919000000000', params: { what: 'amount_mismatch', code: 'TEST-0001' } },
@@ -16,7 +16,7 @@ const ALL: WhatsAppTemplate[] = [
   { name: 'booking_cancelled_guest', to: '+919000000000', params: { guestName: '', code: 'TEST-0001', hotel: 'Test Resort', refund: '₹9,400', link: 'https://example.test/b' } },
 ];
 const COUNT: Record<string, number> = {
-  booking_confirmed_guest: 5, booking_new_reception: 4, booking_new_owner: 3, needs_attention_owner: 2,
+  booking_confirmed_guest: 6, booking_new_reception: 4, booking_new_owner: 3, needs_attention_owner: 2,
   car_request_owner: 4, bike_request_owner: 4, cancel_request_owner: 2, cancel_received_guest: 4, booking_cancelled_guest: 5,
 };
 
@@ -26,7 +26,7 @@ test('whatsapp: each template gets the right number of values, in the guide orde
     assert.equal(v.length, COUNT[m.name], m.name);
     for (const x of v) assert.ok(x.trim().length > 0 && !/[\n\r\t]| {5}/.test(x), `${m.name}: "${x}"`);
   }
-  assert.deepEqual(templateValues(ALL[0]), ['Test Guest', 'Test Resort', '10 Dec → 12 Dec', 'TEST-0001', 'https://example.test/b']);
+  assert.deepEqual(templateValues(ALL[0]), ['Test Guest', 'Test Resort', '10 Dec → 12 Dec', 'TEST-0001', '₹9,400', 'https://example.test/b']);
   assert.deepEqual(templateValues(ALL[2]), ['Test Resort', '₹9,400', 'TEST-0001']);
   assert.deepEqual(templateValues(ALL[8]), ['Guest', 'TEST-0001', 'Test Resort', '₹9,400', 'https://example.test/b'], 'empty name → Guest');
 });

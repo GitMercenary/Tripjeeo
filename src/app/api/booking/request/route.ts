@@ -31,6 +31,9 @@ export async function POST(req: Request) {
     const bk = await loadBooking(code, b.token);
     if (bk.error) return NextResponse.json({ error: 'failed' }, { status: 500 });
     if (!bk.data) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    // The booking's state comes first (same answers as the database gives), then the time.
+    if (bk.data.status === 'cancel_requested') return NextResponse.json({ error: 'cancel_requested' }, { status: 400 });
+    if (bk.data.status !== 'confirmed' && bk.data.status !== 'checked_in') return NextResponse.json({ error: 'not_confirmed' }, { status: 400 });
     const bad = pickupProblem(details.when, bk.data.check_in, bk.data.check_out);
     if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   }

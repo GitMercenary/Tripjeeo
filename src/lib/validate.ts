@@ -35,8 +35,9 @@ export type GuestClean = { full_name: string; phone: string; email: string | nul
 export function validateGuest(g: GuestInput): { ok: true; value: GuestClean } | { ok: false; errors: Partial<Record<keyof GuestInput, string>> } {
   const errors: Partial<Record<keyof GuestInput, string>> = {};
   const full_name = g.fullName.trim().replace(/\s+/g, ' ');
-  if (full_name.length < 2) errors.fullName = 'Enter your full name.';
-  else if (full_name.length > 80) errors.fullName = 'Name is too long.';
+  const nameLen = [...full_name].length; // letters as people count them (an emoji is 1)
+  if (nameLen < 2) errors.fullName = 'Enter your full name.';
+  else if (nameLen > 80) errors.fullName = 'Name is too long.';
 
   const phone = normalizeIndianMobile(g.phone);
   if (!phone) errors.phone = 'Enter a 10-digit mobile number.';
@@ -45,7 +46,7 @@ export function validateGuest(g: GuestInput): { ok: true; value: GuestClean } | 
   if (email && !isEmail(email)) errors.email = 'This email does not look right.';
 
   const notes = g.notes.trim();
-  if (notes.length > 500) errors.notes = 'Keep the note under 500 characters.';
+  if (notes.length > 500) errors.notes = 'Keep the note to 500 characters or fewer.';
 
   const arrivalWindow = [...ARRIVAL_WINDOWS, ...OLD_WINDOWS].includes(g.arrivalWindow) ? g.arrivalWindow : null;
 
@@ -80,17 +81,34 @@ export function checkoutErrorMessage(code: string | undefined): string {
     case 'too_many_attempts':
       return 'Too many tries from this device. Please wait a few minutes and try again.';
     case 'rooms_being_paid':
-      return 'Other guests are paying for these rooms right now. Try again in a few minutes, or pick fewer rooms.';
+      return 'Other guests are paying for some of these rooms right now. Try again in a few minutes, or pick fewer rooms.';
     case 'too_many_pending':
       return 'You already have unpaid bookings waiting. Finish or let them run out (10 minutes), then try again.';
     case 'too_many_rooms_held':
       return 'You are already holding 10 rooms. Finish paying for them or wait 10 minutes, then try again.';
     case 'guest_details_required':
       return 'Enter your name and mobile number.';
+    case 'bad_email':
+      return 'This email does not look right. Check it, or leave it empty.';
+    case 'notes_too_long':
+      return 'Keep the note for the resort to 500 characters or fewer.';
+    case 'not_payable':
+      return 'This booking can no longer be paid. Open your booking to see why, or book again.';
+    case 'not_found':
+      return 'We could not find this booking. Open the full link we sent you, or book again.';
+    case 'hold_expired':
+      return 'The 10-minute hold ran out, so the rooms were let go. Go back and book again.';
+    case 'part_paid':
+      return 'We received a payment that does not match this booking. Our team will contact you on WhatsApp to sort it out. Please do not pay again.';
+    case 'already_paid':
+      return 'This booking is already paid. Open your booking to see it.';
+    case 'rooms_limit':
+      return 'You can book only part of this room type online at once. Pick fewer of these rooms, or message us on WhatsApp for more.';
     case 'offline':
       return 'You seem to be offline. Nothing was charged. Check your connection and tap the button again.';
     case 'not_connected':
     case 'not configured':
+    case 'not_configured':
       return 'Booking is not switched on yet. Please try again later.';
     default:
       return 'Something went wrong on our side. Nothing was charged. Please try again.';

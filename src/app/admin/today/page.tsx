@@ -3,11 +3,11 @@ import { redirect } from 'next/navigation';
 import { isOwner } from '@/lib/adminAuth';
 import { listDay, todayIst, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
+import { isUsableDate } from '@/lib/dates';
 
 export const metadata = { title: 'Today' };
 export const dynamic = 'force-dynamic';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/; // ?date=yyyy-mm-dd (anything else shows today)
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const shortDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -67,7 +67,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   if (!(await isOwner())) redirect('/admin/login?why=no-access');
   const today = todayIst();
   const asked = (await searchParams).date;
-  const date = typeof asked === 'string' && DATE.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : today;
+  const date = isUsableDate(asked) ? asked : today; // ?date=yyyy-mm-dd, a real date (anything else shows today)
   const { arriving, leaving, error } = await listDay(date);
   const isToday = date === today;
 

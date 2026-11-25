@@ -4,7 +4,7 @@ import { isOwner } from '@/lib/adminAuth';
 import { cleanFilter, listBookings, listHotels, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
 import { CancelBooking } from './CancelBooking';
-import { SendRefund } from './SendRefund';
+import { ManualRefund, SendRefund } from './SendRefund';
 import { paymentsMode, type PaymentsMode } from '@/lib/payments';
 import { canSendRefund } from '@/lib/refundPlan';
 import { formatPhone } from '@/lib/validate';
@@ -43,8 +43,10 @@ function Paid({ b, mode }: { b: AdminBooking; mode: PaymentsMode }) {
         </div>
       )}
       {b.refunds.filter((r) => canSendRefund(mode, r)).map((r) => <SendRefund key={r.id} refundId={r.id} amountPaise={r.amount_paise} />)}
+      {b.refunds.filter((r) => r.kind !== 'none' && r.amount_paise > 0 && (r.status === 'pending' || r.status === 'failed'))
+        .map((r) => <ManualRefund key={'m' + r.id} refundId={r.id} amountPaise={r.amount_paise} />)}
       {mode !== 'razorpay' && b.refunds.some((r) => r.kind !== 'none' && r.amount_paise > 0 && (r.status === 'pending' || r.status === 'failed')) && (
-        <div className="small mute">Refund from Razorpay once payments are on.</div>
+        <div className="small mute">Refund from the Razorpay dashboard or by hand, then press &ldquo;Paid by hand&rdquo;.</div>
       )}
     </>
   );

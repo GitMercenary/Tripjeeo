@@ -21,22 +21,43 @@ export type PaymentEvent = { event: string; orderId: string; paymentId: string; 
 type RazorpayWebhook = {
   event?: string;
   payload?: {
-    payment?: { entity?: { id?: string; order_id?: string; amount?: number; status?: string } };
-    order?: { entity?: { id?: string; amount_paid?: number } };
+    payment?: { entity?: { id?: unknown; order_id?: unknown; amount?: unknown; status?: unknown; currency?: unknown } };
+    order?: { entity?: { id?: unknown; amount_paid?: unknown; status?: unknown } };
   };
 };
 
 /** Events that mean "money captured for this order". Everything else is logged, not acted on. */
 export const CONFIRMING_EVENTS = ['order.paid', 'payment.captured'] as const;
+/** Largest amount the database can store (paise, 32-bit). */
+const MAX_PAISE = 2_147_483_647;
+const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 100;
 
+/**
+ * Only a real, captured payment in rupees confirms a booking: string ids, a whole positive amount,
+ * currency INR and status captured. Anything else is ignored (logged by the route, never acted on).
+ */
 export function parsePaymentEvent(body: unknown): PaymentEvent | null {
   const e = body as RazorpayWebhook;
   if (!e?.event || !(CONFIRMING_EVENTS as readonly string[]).includes(e.event)) return null;
   const pay = e.payload?.payment?.entity;
-  const orderId = pay?.order_id ?? e.payload?.order?.entity?.id;
-  const amount = pay?.amount ?? e.payload?.order?.entity?.amount_paid;
-  if (!pay?.id || !orderId || typeof amount !== 'number') return null;
-  return { event: e.event, orderId, paymentId: pay.id, amountPaise: amount };
+  const order = e.payload?.order?.entity;
+  const orderId = pay?.order_id ?? order?.id;
+  const amount = pay?.amount ?? order?.amount_paid;
+  if (!str(pay?.id) || !str(orderId)) return null;
+  if (typeof amount !== 'number' || !Number.isInteger(amount) || amount <= 0 || amount > MAX_PAISE) return null;
+  if (pay?.currency !== undefined && pay.currency !== 'INR') return null;
+  if (pay?.status !== undefined && pay.status !== 'captured') return null;
+  if (e.event === 'order.paid' && order?.status !== undefined && order.status !== 'paid') return null;
+  return { event: e.event, orderId, paymentId: pay.id as string, amountPaise: amount };
+}
+
+/** Same event sent again by Razorpay → same id, so the event log has one row per event. */
+export function webhookEventId(headerId: string | null, body: unknown): string {
+  if (headerId && headerId.length <= 200) return headerId;
+  const e = body as { event?: unknown; payload?: Record<string, { entity?: { id?: unknown } }> };
+  const ev = typeof e?.event === 'string' ? e.event : 'unknown';
+  const ent = Object.values(e?.payload ?? {}).map((p) => p?.entity?.id).find((id): id is string => typeof id === 'string');
+  return ent ? `${ev}:${ent}` : `${ev}:${Date.now()}`;
 }
 
 export type RefundEvent = { event: 'refund.processed' | 'refund.failed'; razorpayRefundId: string; ourRefundId: string | null; ok: boolean };

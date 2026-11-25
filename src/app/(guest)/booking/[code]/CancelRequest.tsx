@@ -6,9 +6,11 @@ import { postJson } from '@/lib/postJson';
 
 const MESSAGES: Record<string, string> = {
   bad_reason: 'Please tell us why you want to cancel.',
-  too_long: 'Please keep the reason under 300 letters.',
+  too_long: 'Please keep the reason to 300 letters or fewer.',
   already_requested: 'We already have your cancellation request.',
   cannot_cancel: 'This booking can no longer be cancelled online. Please message us.',
+  not_found: 'We could not find this booking. Open the full link we sent you on WhatsApp or email.',
+  bad_request: 'We could not find this booking. Open the full link we sent you on WhatsApp or email.',
 };
 
 // "Need to cancel?" on the booking page: the guest asks, the owner decides the refund.

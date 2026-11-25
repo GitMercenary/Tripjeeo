@@ -127,6 +127,15 @@ export default async function BookingPage({ params, searchParams }: Props) {
         {(b.status === 'confirmed' || b.status === 'checked_in') && (
           <CancelRequest code={b.code} token={t} whatsapp={wa} />
         )}
+        {b.status === 'cancel_requested' && (reqs?.car || reqs?.bike) && (
+          <>
+            <h2>Your requests</h2>
+            <ul className="small">
+              {reqs?.car && <li>🚗 Car: {reqs.car.seats}-seater from {reqs.car.from}{reqs.car.when ? `, ${niceWhen(reqs.car.when)}` : ''}</li>}
+              {reqs?.bike && <li>🏍️ Bike: {reqs.bike.bikes} {reqs.bike.bikes === 1 ? 'bike' : 'bikes'} for {reqs.bike.days} {reqs.bike.days === 1 ? 'day' : 'days'}</li>}
+            </ul>
+          </>
+        )}
         {b.status === 'cancel_requested' && (
           <div className="alert" style={{ marginTop: 16 }}>
             We have your cancellation request. Our team will message you on WhatsApp with the refund, as per the
