@@ -19,6 +19,7 @@ export function GuestPicker({ adultCount: a0, childCount: c0 }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const total = adults + children;
   const full = total >= MAX_TOTAL; // the 30-guest limit covers adults and children together
@@ -28,6 +29,11 @@ export function GuestPicker({ adultCount: a0, childCount: c0 }: Props) {
     const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  // Opening moves focus into the panel (its first usable button); closing with Done or Escape returns it to the field.
+  useEffect(() => {
+    if (open) panel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
   }, [open]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -58,7 +64,8 @@ export function GuestPicker({ adultCount: a0, childCount: c0 }: Props) {
         <span>{guestSummary(adults, children)}</span>
         <svg className="dd-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
-      <div className="gp-panel" id={panelId} role="dialog" aria-label="Choose guests" hidden={!open}>
+      {/* Always in the page so it can fade out; inert (not focusable, not read) while closed. */}
+      <div className="gp-panel" id={panelId} ref={panel} role="dialog" aria-label="Choose guests" data-open={open} inert={!open}>
         {row('Adults', 'Ages 18 and above', adults, 1, MAX_ADULTS, setAdults, 'an adult', !full)}
         {row('Children', 'Ages 6 to 17', children, 0, MAX_CHILDREN, setChildren, 'a child', !full)}
         <p className="gp-note">Children must be above 5 years of age.</p>

@@ -4,3 +4,5 @@ Stock photos (placeholders until real Dandeli photos arrive). Unsplash License: 
 - rooms/: tent 7Z7FAe4_i_U, cottage hXsIRVFH2Jw, room 3H7lqS4z5dA, town-room T6WRDVQBn8M, suite aH_EykwSvFk, dorm TzMGehZmocI, treehouse hlUMmB43VrA
 - extra/: campfire L4FNsx6rI4I, food TYv-KuWYYsA, evening Ohm0qFCyxs0
 - hero.jpg, hero-sm.jpg: "A house in the middle of a jungle" (resort cottage), Coorg, Karnataka, by Aakash Goel. https://unsplash.com/photos/-Zt97RnOWJ8
+
+- images/hero/kali-river-dusk.jpg: "Kali river landscape in India" (the Kali River at Dandeli), public domain (CC0), from goodfreephotos.com: https://www.goodfreephotos.com/public-domain-images/kali-river-landscape-in-india.jpg.php. Cropped and resized. Replace with a Tripjeeo dusk shot when available.

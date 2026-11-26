@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { brand } from '@/config/brand';
-import { searchStays } from '@/lib/catalog';
+import { heroFromPrice, searchStays } from '@/lib/catalog';
+import { formatPaise } from '@/lib/money';
+import { SearchAnyway } from '@/components/SearchAnyway';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
@@ -19,6 +21,9 @@ export default async function Home({ searchParams }: Props) {
   const s = parseSearch(q);
   const res = await searchStays(s.in, s.out, s.guests);
   const r = res.data;
+  // Hero price from the database (never typed in): the cheapest room in a live stay, per room. Only the first page shows it.
+  const hp = !s.dated ? (await heroFromPrice()).data : null;
+  const fromPrice = hp ? { label: formatPaise(hp.price_paise), unit: hp.unit === 'bed' ? 'per bed' : 'per room' } : null;
   // Destination: the areas come from the live resorts themselves. Chosen area's stays are listed first, the rest follow.
   const areas = [...new Set((r?.hotels ?? []).map((h) => h.area).filter((a): a is string => !!a))].sort();
   const area = typeof q.area === 'string' && areas.includes(q.area) ? q.area : null;
@@ -95,24 +100,8 @@ export default async function Home({ searchParams }: Props) {
   const inArea = area ? hotels.filter((h) => h.area === area).length : 0;
   const free = hotels.filter((h) => !h.sold_out && (!area || h.area === area)).length;
 
-  return (
-    <>
-      {/* Big logo + heading only on the first page; after a search the results take the space. */}
-      {s.dated ? (
-        <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
-      ) : (
-        // On PC this becomes a full-width green band holding logo, heading and search. Phones look as before.
-        <section className="hero-band">
-          <div className="hero">
-            <h1>{brand.tagline}</h1>
-            <p className="mute">Riverside cottages, jungle camps and homestays in {brand.region}.</p>
-          </div>
-          <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
-        </section>
-      )}
-      {s.problem && <div className="alert">{s.problem}</div>}
-      {s.note && <div className="alert">{s.note}</div>}
-      <ul className="trust">
+  const trust = (
+    <ul className="trust">
         {/* Brand icons: same green line style as the logo leaf. */}
         <li>
           <span className="trust-ic" aria-hidden="true">
@@ -133,13 +122,56 @@ export default async function Home({ searchParams }: Props) {
             {/* Chat bubble with a tick: confirmed on WhatsApp */}
             <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 3.6 6.7L4 20l1.3-3.5A7.9 7.9 0 0 1 4 12z" /><path d="M8.5 12.2l2.3 2.3 4.7-4.7" /></svg>
           </span>
-          Booking confirmed on WhatsApp
+          Confirmed on WhatsApp
         </li>
       </ul>
+  );
+
+  return (
+    <>
+      {/* Big logo + heading only on the first page; after a search the results take the space. */}
+      {s.dated ? (
+        <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
+      ) : (
+        // Full-screen river photo under the header; left-aligned headline, price + trust row, dark search panel, one line below.
+        <section className="hero-band">
+          <div className="hero">
+            {/* Each sentence on its own line on wide screens ("Stay by the Kali." / "Book in a minute."); phones wrap freely. */}
+            <h1>{brand.tagline.split(/(?<=\.)\s+/).map((part, i) => <span key={i} className="h1-line">{part} </span>)}</h1>
+            <p className="hero-sub">Riverside cottages, jungle camps and homestays in {brand.region}.</p>
+          </div>
+          <div className="hero-facts">
+            {fromPrice && (
+              <p className="hero-price">
+                Riverside stays from <strong>{fromPrice.label}</strong> a night <span className="hero-note">{fromPrice.unit}, taxes extra</span>
+              </p>
+            )}
+            {trust}
+          </div>
+          {/* Dark search panel: the fields, then "search without dates" on the left and a reassurance on the right. */}
+          <div className="hero-panel">
+            <SearchForm id="hero-search" compact action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} submitLabel="Search stays" />
+            <div className="hero-panel-foot">
+              <SearchAnyway form="hero-search" />
+              <span>You can add dates later</span>
+            </div>
+          </div>
+          <p className="hero-how">
+            Search, choose your stay, pay securely, then get confirmation on WhatsApp. Not sure yet?{' '}
+            <a href="#areas">Browse by area →</a> or{' '}
+            {/* TODO: point to the stay-finder once it exists (a few questions → matching stays). For now: all stays. */}
+            <a href="#stays">Help me choose</a>
+          </p>
+          <a href="#stays" className="hero-cue">See all stays <span aria-hidden="true">↓</span></a>
+        </section>
+      )}
+      {s.problem && <div className="alert">{s.problem}</div>}
+      {s.note && <div className="alert">{s.note}</div>}
+      {s.dated && trust}
 
       {/* Explore by area only on the first home page, not on search results. */}
       {!s.dated && areaTiles.length > 1 && (
-        <section className="areas" aria-labelledby="areas-h">
+        <section id="areas" className="areas" aria-labelledby="areas-h">
           <div className="areas-head">
             <h2 id="areas-h">Explore by area</h2>
             <span className="swipe-hint small mute" aria-hidden="true">Swipe for more →</span>

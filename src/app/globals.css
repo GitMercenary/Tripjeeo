@@ -1,4 +1,4 @@
-/* System fonts only: no web-font download on 3G. Brand colours come from src/config/brand.ts. */
+/* System fonts for the site; the home hero uses two self-hosted faces (layout.tsx, display: swap). Brand colours come from src/config/brand.ts. */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
 body{overflow-x:clip;max-width:100%}
@@ -51,31 +51,34 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .search button{grid-column:1/-1}
 .search label{margin:0 0 4px}
 .search .f-dest{grid-column:1/-1}
-/* Phones show an empty date box with no hint, so add "Add date" + a calendar icon while it is empty (required + empty = :invalid).
-   Desktop browsers already show dd-mm-yyyy, so this is for touch screens only. Taps go through to the real date box. */
+/* An empty date box shows "Select date" + a calendar icon (required + empty = :invalid) on every screen. The browser's
+   own dd-mm-yyyy is hidden until the box is used. Clicks go through to the real date box, which opens the calendar. */
 .date{position:relative;display:block}
-.date-ph{display:none}
-@media (pointer:coarse){
-  .date-ph{position:absolute;left:13px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;color:var(--mute);pointer-events:none}
-  .date-ph::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6f66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat center/contain}
-  .date input:invalid:not(:focus)::-webkit-datetime-edit{color:transparent}
-  .date input:valid + .date-ph,.date input:focus + .date-ph{display:none}
-}
+.date-ph{position:absolute;left:13px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;color:var(--mute);pointer-events:none}
+.date-ph::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6f66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat center/contain}
+.date input{cursor:pointer}
+.date input:invalid:not(:focus){color:transparent}
+.date input:invalid:not(:focus)::-webkit-datetime-edit{color:transparent}
+.date input:valid + .date-ph,.date input:focus + .date-ph{display:none}
 /* Guests picker: a button like the dropdowns, with a small panel (Adults, Children, Done). */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.gp-panel{position:absolute;z-index:30;left:0;top:calc(100% + 8px);width:min(340px,92vw);padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(20 50 30 / .18)}
-.gp-panel[hidden]{display:none}
+.gp-panel{position:absolute;z-index:30;left:0;top:calc(100% + 8px);width:min(340px,92vw);padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(20 50 30 / .18);
+  transform-origin:top left;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);
+  transition:opacity 140ms ease-out,transform 140ms ease-out,visibility 0s linear 140ms}
+.gp-panel[data-open=true]{opacity:1;visibility:visible;transform:none;
+  transition:opacity 200ms cubic-bezier(.23,1,.32,1),transform 200ms cubic-bezier(.23,1,.32,1),visibility 0s}
+@media (prefers-reduced-motion:reduce){.gp-panel,.gp-panel[data-open=true]{transform:none;transition:opacity 120ms ease,visibility 0s linear 120ms}}
 .gp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
 .gp-txt{display:flex;flex-direction:column;gap:2px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .gp-step{display:flex;align-items:center;gap:12px}
-.gp-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--primary);font:inherit;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:border-color .15s,background .15s}
+.gp-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--primary);font:inherit;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:border-color 150ms ease,background-color 150ms ease,transform 120ms cubic-bezier(.23,1,.32,1)}
+.gp-btn:active:not(:disabled){transform:scale(.94)}
 .gp-btn:hover:not(:disabled){border-color:var(--accent);background:var(--surface)}
 .gp-btn:focus-visible,.gp-done:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gp-btn:disabled{opacity:.4;cursor:default}
 .gp-n{min-width:24px;text-align:center;font-weight:700;color:var(--ink)}
 .gp-note{margin:4px 0 0;font-size:12px;color:var(--mute);text-transform:none;letter-spacing:0;font-weight:400}
 .gp-done{width:100%;margin-top:12px}
-@media (prefers-reduced-motion:no-preference){.gp-panel:not([hidden]){animation:gp-in .16s ease}@keyframes gp-in{from{opacity:0;transform:translateY(-6px)}}}
 /* Styled dropdown (Destination, Guests). Opens with a short fade + slide; respects reduced motion. */
 .dd{position:relative}
 .dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
@@ -152,34 +155,137 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 /* Resort page: wider too, less empty space at the sides. */
 .wrap:has(.stay-title){max-width:1200px}
 @media (min-width:1100px){.grid:not(.results){grid-template-columns:repeat(4,1fr)}}
-/* First page hero: river photo edge to edge, dark fade for readable white text, search floats on top.
-   Photo: Unsplash (free licence), swap /photos/hero*.jpg for a real Dandeli shot later. */
-.hero-band{position:relative;margin:-16px -16px 8px;padding:56px 16px 24px;color:#fff;
-  background:linear-gradient(180deg,rgb(10 40 20 / .55) 0%,rgb(10 40 20 / .35) 45%,rgb(10 40 20 / .7) 100%),url(/photos/hero-sm.jpg) center/cover,#1f4d2e}
-.hero-band .hero{padding:0 0 16px}
-.hero-band h1{color:#fff;text-shadow:0 2px 12px rgb(0 0 0 / .4)}
-.hero-band .hero p{color:rgb(255 255 255 / .9);text-shadow:0 1px 8px rgb(0 0 0 / .4)}
-.hero-band .card{margin:0;border:0;color:var(--ink);box-shadow:0 10px 30px rgb(0 0 0 / .25)}
-@media (min-width:900px){
-  .hero-band{margin:-16px calc(50% - 50vw) 8px;padding:120px max(16px,calc(50vw - 464px)) 110px;
-    background:linear-gradient(180deg,rgb(10 40 20 / .4) 0%,rgb(10 40 20 / .15) 45%,rgb(10 40 20 / .35) 100%),url(/photos/hero.jpg) center 75%/cover,#1f4d2e}
-  .hero-band .hero{padding:0 0 28px}
-  .hero-band h1{font-size:2.4rem}
-  /* One search bar: Check in | Check out | Guests | Search, like the big booking sites. */
-  .hero-band .search{grid-template-columns:1fr 1fr 1fr auto;gap:0;padding:8px 8px 8px 0;border-radius:999px;max-width:880px;margin:0 auto}
-  .hero-band .search.has-dest{grid-template-columns:1.3fr 1fr 1fr 1fr auto;max-width:1040px}
-  .hero-band .search>div{position:relative;padding:8px 22px;border-radius:999px;transition:background .15s}
-  .hero-band .search>div+div::before{content:"";position:absolute;left:0;top:22%;height:56%;width:1px;background:var(--line)}
-  .hero-band .search>div:first-child{padding-left:28px}
-  .hero-band .search>div:hover{background:#f3f6f1}
-  .hero-band .search>div:hover::before,.hero-band .search>div:hover+div::before,
-  .hero-band .search>div:focus-within::before,.hero-band .search>div:focus-within+div::before{opacity:0}
-  .hero-band .search>div:focus-within{background:var(--surface)}
-  .hero-band .search label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary);margin:0}
-  .hero-band .search input,.hero-band .search .dd-btn{border:0;padding:2px 0;font-weight:600;background:transparent;box-shadow:none;outline:0}
-  .hero-band .search .dd-list,.hero-band .search .gp-panel{margin-left:-22px}
-  .hero-band .search>button{padding:16px 32px;align-self:center;margin-left:6px;transition:background .15s,transform .15s}
-  .hero-band .search>button:hover{background:var(--accent);transform:translateY(-1px)}
+/* ── Home hero ───────────────────────────────────────────────────────────────────────────────────────────────
+   Fills the screen under the header (57px tall), content left-aligned and centred vertically.
+   Photo: put the real Kali river shot at public/images/hero/kali-river-dusk.jpg (wide, ~2400px, under 300 KB).
+   Until it is there, /photos/hero.jpg underneath shows instead. A CSS background, so it never delays the first paint.
+   Overlay: deep brand green, heavy on the left where the text sits and light on the right so the river shows; white text stays above 7:1.
+   Type: Figtree (layout.tsx). Scale: headline 72 / subtitle 20 / body 15-16 / small 13. */
+.hero-band{--head:57px;--ease-out:cubic-bezier(.23,1,.32,1);--sun:#f2b544;--go:#3fd37a;--go-hover:#5ee08f;--panel:#161b17;
+  --field-line:rgb(255 255 255 / .14);--on-photo:rgb(255 255 255 / .9);--soft:rgb(255 255 255 / .62);
+  position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;
+  min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head));box-sizing:border-box;
+  margin:-16px calc(50% - 50vw) 8px;padding:56px max(20px,calc(50vw - 620px));color:#fff;
+  font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    linear-gradient(100deg,rgb(9 46 24 / .94) 0%,rgb(10 50 27 / .8) 38%,rgb(10 50 27 / .36) 72%,rgb(10 50 27 / .22) 100%),
+    linear-gradient(180deg,rgb(6 24 13 / .3) 0%,transparent 22%,transparent 62%,rgb(6 24 13 / .6) 100%),
+    url(/images/hero/kali-river-dusk.jpg) center/cover,url(/photos/hero.jpg) center 70%/cover,#14532d}
+.hero-band ::selection{background:var(--sun);color:#1c1f1a}
+.hero-band .hero{padding:0;text-align:left}
+.hero-band h1{margin:0;color:#fff;font-family:inherit;font-weight:800;text-wrap:balance;
+  font-size:clamp(2.4rem,min(1.4rem + 4.6vw,8vh),4.6rem);line-height:1.02;letter-spacing:-.03em}
+.hero-band .hero-sub{margin:18px 0 0;max-width:40ch;font-size:clamp(1.05rem,1rem + .35vw,1.3rem);line-height:1.45;color:var(--on-photo)}
+
+/* Price badge + trust points, one row on desktop. */
+.hero-facts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:28px 0 22px}
+.hero-price{position:relative;overflow:hidden;display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0;
+  padding:12px 18px;border-radius:12px;background:var(--sun);color:#2a1d05;font-size:17px;font-weight:800;
+  box-shadow:0 10px 24px -12px rgb(242 181 68 / .7)}
+.hero-price strong{font-weight:800;font-variant-numeric:lining-nums}
+.hero-note{font-size:13px;font-weight:600;color:rgb(42 29 5 / .78)}
+/* One soft shine across the badge after it arrives, then still. */
+.hero-price::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(-120%);
+  background:linear-gradient(100deg,transparent 30%,rgb(255 255 255 / .45) 50%,transparent 70%)}
+.hero-band .trust{justify-content:flex-start;margin:0;gap:10px 26px;font-size:15px;font-weight:500;color:var(--on-photo)}
+.hero-band .trust li{gap:10px;line-height:1.3}
+.hero-band .trust-ic{width:30px;height:30px;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .16);color:var(--go)}
+.hero-band .trust-ic svg{width:16px;height:16px;stroke-width:2}
+
+/* The dark search panel. Fields are boxes on the panel; one grid: 1 column on phones, 2 from 480, 5 from 860. */
+.hero-panel{padding:12px;border-radius:20px;background:var(--panel);box-shadow:0 1px 0 rgb(255 255 255 / .06) inset,0 24px 50px -18px rgb(0 0 0 / .65)}
+.hero-panel .search{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.hero-panel .search>*{grid-column:1/-1}
+.hero-panel .search>div:has(.date){grid-column:auto}
+.hero-panel .search>div{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:68px;padding:10px 16px;
+  border:1px solid var(--field-line);border-radius:12px;background:rgb(255 255 255 / .02);
+  transition:border-color 160ms ease,background-color 160ms ease,box-shadow 160ms ease}
+@media (hover:hover) and (pointer:fine){.hero-panel .search>div:hover{border-color:rgb(255 255 255 / .3);background:rgb(255 255 255 / .045)}}
+/* The field being edited: green edge and a soft green glow. */
+.hero-panel .search>div:focus-within{border-color:var(--go);background:rgb(63 211 122 / .06);box-shadow:0 0 0 3px rgb(63 211 122 / .18)}
+.hero-panel .search label{margin:0;font-size:13px;font-weight:500;color:var(--soft)}
+.hero-panel .search input,.hero-panel .search .dd-btn{min-height:28px;padding:0;border:0;background:transparent;box-shadow:none;outline:0;
+  color:#fff;font-family:inherit;font-size:17px;font-weight:700}
+.hero-panel .search input[type=date]{color-scheme:dark}
+.hero-panel .search input[type=date]:invalid:not(:focus){color:transparent}
+.hero-panel .search input::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
+.hero-panel .search .date-ph{left:0;color:var(--soft);font-weight:700;font-size:17px}
+.hero-panel .search .date-ph::before{display:none}
+.hero-panel .search .dd-chev{color:var(--soft)}
+.hero-panel .search .dd-list,.hero-panel .search .gp-panel{margin-left:-17px;color:var(--ink)}
+/* A picked date reads as picked: the label turns green. */
+.hero-panel .search>div:has(input[type=date]:valid) label{color:var(--go)}
+.hero-panel .search>button{min-height:56px;width:100%;border-radius:12px;background:var(--go);color:#062712;font-size:17px;font-weight:800;letter-spacing:.005em;
+  transition:transform 160ms var(--ease-out),background-color 200ms ease,box-shadow 200ms ease}
+.hero-panel .search>button:active{transform:scale(.97)}
+.hero-panel .search>button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.hero-panel .search>button:hover{background:var(--go-hover);box-shadow:0 10px 24px -10px rgb(63 211 122 / .8)}}
+.hero-panel-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;padding:4px 8px 0}
+.hero-panel-foot span{font-size:14px;color:var(--soft)}
+.hero-band .linkish{min-height:44px;padding:0;border:0;background:none;color:var(--go);font:inherit;font-size:15px;font-weight:700;
+  text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;cursor:pointer;transition:text-decoration-color 200ms ease}
+@media (hover:hover) and (pointer:fine){.hero-band .linkish:hover{text-decoration-color:currentColor}}
+.hero-band .linkish:focus-visible,.hero-how a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
+
+.hero-cue{position:absolute;left:50%;bottom:clamp(10px,2vh,22px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;
+  color:var(--on-photo);font-size:14px;font-weight:600;text-decoration:none;border-radius:999px;transition:color 200ms ease,background-color 200ms ease}
+.hero-cue span{display:inline-block;transition:transform 200ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.hero-cue:hover{color:#fff;background:rgb(255 255 255 / .08)}.hero-cue:hover span{transform:translateY(3px)}}
+.hero-cue:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:859px){.hero-cue{position:static;transform:none;align-self:center;margin-top:12px}}
+.hero-how{margin:22px 0 0;max-width:72ch;font-size:15px;line-height:1.9;color:var(--on-photo)}
+.hero-how a{display:inline-block;color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:rgb(255 255 255 / .5);
+  text-underline-offset:4px;transition:text-decoration-color 200ms ease}
+@media (hover:hover) and (pointer:fine){.hero-how a:hover{text-decoration-color:var(--go)}}
+
+@media (min-width:480px){
+  .hero-panel .search>*{grid-column:auto}
+  .hero-panel .search>.f-dest{grid-column:1/-1}
+  .hero-panel .search>button{min-height:auto}
+}
+@media (min-width:860px){
+  /* The whole hero fits the screen: spacing shrinks on shorter laptop screens. */
+  .hero-band{padding-top:clamp(28px,6vh,64px);padding-bottom:clamp(56px,9vh,88px)}
+  .hero-band .h1-line{display:block}
+  .hero-band .hero-sub{margin-top:clamp(10px,1.8vh,18px)}
+  .hero-facts{margin:clamp(16px,3vh,28px) 0 clamp(14px,2.4vh,22px)}
+  .hero-how{margin-top:clamp(12px,2.2vh,22px)}
+  .hero-panel{padding:14px}
+  .hero-panel .search{grid-template-columns:1.2fr 1fr 1fr 1fr auto}
+  .hero-panel .search>*,.hero-panel .search>.f-dest,.hero-panel .search>button{grid-column:auto}
+  .hero-panel .search>button{width:auto;min-height:auto;padding:0 30px}
+}
+@media (max-width:479px){
+  .hero-band{justify-content:flex-start;padding-top:24px;padding-bottom:24px}
+  .hero-band .hero-sub{margin-top:10px;font-size:1rem}
+  .hero-facts{display:contents}
+  .hero-price{order:1;margin:16px 0 14px;align-self:flex-start;padding:10px 14px;font-size:16px}
+  .hero-panel{order:2}
+  .hero-band .trust{order:3;margin-top:18px;flex-direction:column;gap:10px}
+  .hero-how{order:4}
+  .hero-cue{order:5}
+  .hero-panel .search>div{min-height:62px}
+  .hero-panel-foot{flex-direction:column;align-items:flex-start}
+  .hero-panel-foot span{padding-bottom:6px}
+}
+
+/* Entrance: headline, subtitle, price + trust, the panel, the line under it; 100 ms apart, 520 ms each, transform and
+   opacity only. Turned off under reduced motion (everything simply shows). */
+@keyframes hero-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hero-fade{from{opacity:0}to{opacity:1}}
+@keyframes hero-shine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:no-preference){
+  .hero-band h1,.hero-band .hero-sub,.hero-price,.hero-panel,.hero-how{animation:hero-rise 520ms var(--ease-out) both}
+  .hero-band .hero-sub{animation-delay:100ms}
+  .hero-price{animation-delay:200ms}
+  .hero-band .trust li{animation:hero-fade 420ms ease-out both}
+  .hero-band .trust li:nth-child(1){animation-delay:260ms}
+  .hero-band .trust li:nth-child(2){animation-delay:320ms}
+  .hero-band .trust li:nth-child(3){animation-delay:380ms}
+  .hero-panel{animation-delay:300ms}
+  .hero-how{animation-delay:400ms}
+  .hero-cue{animation:hero-fade 420ms ease-out 520ms both}
+  .hero-price::after{animation:hero-shine 580ms ease-in-out 760ms both}
 }
 
 /* Result + stay cards */

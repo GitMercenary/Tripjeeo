@@ -103,6 +103,11 @@ export type GuestBooking = {
   items: { name: string; rooms: number; price_paise: number; meals: string | null }[];
 };
 
+/** Home hero price: the cheapest room (sleeps 2+) of any live stay; a bed only when there are no rooms. */
+export function heroFromPrice() {
+  return rpc<{ price_paise: number; unit: 'room' | 'bed' } | null>('guest_from_price', {});
+}
+
 export function searchStays(from: string | null, to: string | null, guests: number) {
   return rpc<SearchResult>('guest_search', { p_from: from, p_to: to, p_guests: guests });
 }
