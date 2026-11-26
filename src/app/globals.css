@@ -442,8 +442,18 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 @keyframes wishpop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .stay-wrap>.wish{position:absolute;top:34px;right:28px;z-index:2;background:transparent;box-shadow:none;color:#fff;filter:drop-shadow(0 1px 3px rgb(0 0 0 / .6))}
 .stay-wrap>.wish svg{width:26px;height:26px}
-.stay-wrap>.wish.on{color:#e0384b}
-.stay-wrap>.wish.on svg path{stroke:#fff}
+.stay-wrap>.wish.on{color:#ff5c8a}
+.stay-wrap>.wish svg path{stroke-width:1.4}
+.stay-wrap>.wish.on svg path{stroke:currentColor}
+/* Card heart, on hover (mouse only): the heart fills pink and a ring scales out from it over 600 ms, once per hover. */
+.stay-wrap>.wish::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ff5c8a;opacity:0;pointer-events:none}
+.stay-wrap>.wish svg path{transition:fill 200ms ease-out}
+@keyframes wish-ring{from{transform:scale(.6);opacity:.85}to{transform:scale(2);opacity:0}}
+@media (hover:hover) and (pointer:fine){
+  .stay-wrap>.wish:not(.on):hover svg path{fill:#ff5c8a}
+  .stay-wrap>.wish:hover::after{animation:wish-ring 600ms cubic-bezier(.3,.6,.4,1) both}
+}
+@media (prefers-reduced-motion:reduce){.stay-wrap>.wish::after{display:none}.stay-wrap>.wish svg path{transition:none}}
 @media (min-width:720px){.results .stay-wrap>.wish{top:24px;right:auto;left:148px}}
 .wish-big{width:auto;height:auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);box-shadow:none;background:#fff;font:inherit;font-weight:700;font-size:15px}
 .stay-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
