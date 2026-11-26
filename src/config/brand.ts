@@ -10,6 +10,12 @@ export const brand = {
   mark: '/brand/tripjeeo-mark.webp', // picture part only (header), ~5 KB
   icon: '/brand/icon-192.png',
   whatsappNumber: '', // guest-facing WhatsApp (E.164, digits only), from Sadik
+  rentalWhatsappNumber: '', // WhatsApp for rental vehicles (E.164 digits); falls back to whatsappNumber when empty. TODO: from Sadik
+  email: '', // guest-facing contact email, from Sadik (footer, Contact page)
+  instagram: '', // Instagram handle without @, from Sadik (footer); leave empty to hide
+  facebook: '', // full Facebook page URL (footer); leave empty to hide
+  youtube: '', // full YouTube channel URL (footer); leave empty to hide
+  supportHours: 'Every day, 9 am to 9 pm', // TODO: confirm with Sadik (footer "Talk to us" box)
   legalName: '', // company name on receipts, from Sadik
   gstNumber: '', // GSTIN on receipts, from Sadik (leave empty if not registered)
   colors: {

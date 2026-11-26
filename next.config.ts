@@ -6,6 +6,7 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  devIndicators: false, // no Next.js badge in the corner while developing
   // Local demo database (src/lib/db.ts): load PGlite + its WASM from node_modules, don't bundle it.
   serverExternalPackages: ['@electric-sql/pglite'],
   // db.ts reads these .sql files from disk at runtime; tell Vercel to ship them with every route.

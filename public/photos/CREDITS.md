@@ -6,3 +6,6 @@ Stock photos (placeholders until real Dandeli photos arrive). Unsplash License: 
 - hero.jpg, hero-sm.jpg: "A house in the middle of a jungle" (resort cottage), Coorg, Karnataka, by Aakash Goel. https://unsplash.com/photos/-Zt97RnOWJ8
 
 - images/hero/kali-river-dusk.jpg: "Kali river landscape in India" (the Kali River at Dandeli), public domain (CC0), from goodfreephotos.com: https://www.goodfreephotos.com/public-domain-images/kali-river-landscape-in-india.jpg.php. Cropped and resized. Replace with a Tripjeeo dusk shot when available.
+
+- payments/: UPI (UPI-Logo-vector.svg), Visa (Visa_Inc._logo.svg), Mastercard (Mastercard-logo.svg), RuPay (Rupay-Logo.png, resized), Razorpay (Razorpay_logo.svg), from Wikimedia Commons (https://commons.wikimedia.org/wiki/File:<name>). Trademarks of their owners, shown only to say which payments are accepted.
+
