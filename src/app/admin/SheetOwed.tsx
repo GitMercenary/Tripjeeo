@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { OwedRow } from '@/lib/adminSheetOwed';
 
@@ -31,13 +32,14 @@ export function SheetOwed({ rows, keySet, error, more }: { rows: OwedRow[]; keyS
   }
 
   if (error) return <div className="card"><strong>Hotel sheets:</strong> {error}</div>;
-  if (!rows.length) return <p className="owed-ok small">✓ All online bookings are in the hotel sheets.</p>;
+  // Green only when the check really passed: no error and nothing owed.
+  if (!rows.length) return <p className="owed-ok"><Link href="/admin/bookings" className="status-pill status-ok"><span aria-hidden="true">✓</span> All online bookings are in the hotel sheets</Link></p>;
 
   const failed = rows.filter((r) => r.status === 'failed');
   return (
     <section className={`card owed ${failed.length ? 'owed-bad' : ''}`}>
       <div className="owed-head">
-        <h2>{rows.length}{more ? '+' : ''} booking{rows.length === 1 ? '' : 's'} not yet in the hotel sheets</h2>
+        <h2><span className="status-pill status-warn"><span aria-hidden="true">!</span> Warning</span> {rows.length}{more ? '+' : ''} booking{rows.length === 1 ? '' : 's'} not yet in the hotel sheets</h2>
         <button type="button" className="btn btn-small" onClick={retry} disabled={busy || !keySet}>{busy ? 'Trying…' : 'Try again now'}</button>
       </div>
       {!keySet && <p className="small"><strong>The Google key is not set yet.</strong> These are written into the sheets once the key is in Vercel.</p>}

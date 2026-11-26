@@ -18,6 +18,13 @@ npm run dev                  # http://localhost:3000
 
 Without env values the app still builds and runs: guest pages show "not connected", staff pages redirect to login.
 
+## Local demo (developer notes)
+- With no Supabase keys, `npm run dev` runs a local in-memory database (PGlite) with the real migrations and demo data.
+  The admin opens without a login there, and test payments only. Restarting the server resets the data.
+- With no `GOOGLE_SHEET_ID`, Sync reads the bundled test sheet in `supabase/sheet-demo/`. The admin header then shows a
+  small "Demo data" badge. Set `GOOGLE_SHEET_ID` (and the Google key) to use the real sheets.
+- Photo uploads in the demo are saved under `public/uploads/` (not committed); in production they go to Supabase Storage.
+
 ## Check it
 
 ```bash
