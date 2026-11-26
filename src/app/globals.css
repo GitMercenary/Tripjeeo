@@ -260,14 +260,14 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 
 /* Price badge + trust points, one row on desktop. */
 .hero-facts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:28px 0 22px}
-.hero-price{position:relative;overflow:hidden;display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0;
+.hero-price{position:relative;display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin:0;
   padding:12px 18px;border-radius:12px;background:var(--sun);color:#2a1d05;font-size:17px;font-weight:800;
   box-shadow:0 10px 24px -12px rgb(242 181 68 / .7)}
 .hero-price strong{font-weight:800;font-variant-numeric:lining-nums}
 .hero-note{font-size:13px;font-weight:600;color:rgb(42 29 5 / .78)}
 /* One soft shine across the badge after it arrives, then still. */
-.hero-price::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(-120%);
-  background:linear-gradient(100deg,transparent 30%,rgb(255 255 255 / .45) 50%,transparent 70%)}
+.hero-price::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;background-repeat:no-repeat;background-size:300% 100%;background-position:100% 0;
+  background-image:linear-gradient(100deg,transparent 42%,rgb(255 255 255 / .45) 50%,transparent 58%)}
 .hero-band .trust{justify-content:flex-start;margin:0;gap:10px 26px;font-size:15px;font-weight:500;color:var(--on-photo)}
 .hero-band .trust li{gap:10px;line-height:1.3}
 .hero-band .trust-ic{width:30px;height:30px;background:rgb(255 255 255 / .1);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .16);color:var(--go)}
@@ -354,7 +354,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
    soft), transform and opacity only. Turned off under reduced motion (everything simply shows). */
 @keyframes hero-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes hero-fade{from{opacity:0}to{opacity:1}}
-@keyframes hero-shine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+@keyframes hero-shine{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:no-preference){
   .hero-band h1,.hero-band .hero-sub,.hero-price,.hero-panel,.hero-how{animation:hero-rise 1000ms cubic-bezier(.25,.8,.25,1) both}
   .hero-band .hero-sub{animation-delay:220ms}
@@ -875,3 +875,54 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .owed-why{color:var(--danger);margin-top:2px}
 .send-refund{margin-top:4px;white-space:normal}
 .send-refund .btn{margin-top:2px}
+
+/* Hover preview (StayPeek): after 1.5 s on a resort, a bigger photo with location + about opens over a blurred page. */
+.peek-shade{position:fixed;inset:0;z-index:60;background:rgb(10 30 18 / .38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:peek-fade 260ms ease-out both}
+.peek{position:fixed;z-index:61;display:grid;grid-template-columns:1.15fr 1fr;width:min(860px,calc(100vw - 32px));border-radius:18px;overflow:hidden;background:var(--card,#fff);color:var(--ink,#1c1f1a);
+  text-decoration:none;box-shadow:0 30px 80px -20px rgb(0 0 0 / .55);transform:scale(.8);opacity:0}
+.peek[data-ready]{animation:peek-in 380ms cubic-bezier(.25,.8,.25,1) both}
+.peek-img{min-height:340px;background:#d6e9cf}
+.peek-img img,.peek-ph{display:block;width:100%;height:100%;object-fit:cover}
+.peek-info{display:flex;flex-direction:column;padding:26px 26px 22px;gap:4px;min-width:0}
+.peek-info h3{margin:0 0 8px;font-size:22px;line-height:1.2}
+.peek-h{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--primary,#1b5e20)}
+.peek-info p{margin:0}
+.peek-loc,.peek-about{font-size:15px;line-height:1.55}
+.peek-skel{display:block;height:44px;border-radius:8px;background:linear-gradient(90deg,#eef2ec,#f7f9f6,#eef2ec);background-size:200% 100%;animation:peek-sh 1.2s linear infinite}
+.peek-tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.peek-tags li{padding:4px 10px;border-radius:999px;background:var(--surface,#eef5ea);font-size:13px}
+.peek-go{margin-top:auto;padding-top:16px;font-weight:700;color:var(--primary,#1b5e20)}
+@keyframes peek-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes peek-fade{from{opacity:0}to{opacity:1}}
+@keyframes peek-sh{to{background-position:-200% 0}}
+@media (max-width:859px){.peek-shade,.peek{display:none}}
+@media (prefers-reduced-motion:reduce){.peek[data-ready]{animation:none;opacity:1;transform:none}.peek-shade{animation:none}.peek-skel{animation:none}}
+
+/* Hover pop on the "All stays" cards: lifts and grows a little. On the inner card, since the wrapper carries the entrance animation. */
+.stay-wrap>.stay{transition:transform 220ms cubic-bezier(.25,.8,.25,1),box-shadow 220ms cubic-bezier(.25,.8,.25,1),border-color 160ms ease-out}
+@media (hover:hover) and (pointer:fine){
+  #stays .stay-wrap:hover{z-index:3}
+  #stays .stay-wrap>.stay:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 38px -14px rgb(20 50 30 / .35)}
+}
+@media (prefers-reduced-motion:reduce){.stay-wrap>.stay{transition:none}#stays .stay-wrap>.stay:hover{transform:none}}
+
+/* Same size for every resort's preview (the size of Pepper Trail Homestay's): long text is cut, short text leaves space. */
+.peek{height:372px}
+.peek-img{min-height:0;height:100%}
+.peek-info{height:100%;box-sizing:border-box;overflow:hidden;padding:22px 26px 18px}
+.peek-info h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek-loc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.peek-about{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.peek-tags{flex:0 1 auto;min-height:0;max-height:68px;overflow:hidden}
+.peek-go{flex:none}
+
+/* Gold sparkle that runs round the price badge's border, endless. A thin ring just outside the badge; two bright glints
+   with soft tails travel round it (an angle that spins), over a faint gold line. Still ring under reduced motion. */
+@property --spark{syntax:"<angle>";initial-value:0deg;inherits:false}
+.hero-price::before{content:"";position:absolute;inset:-4px;padding:3px;border-radius:16px;pointer-events:none;
+  background:conic-gradient(from var(--spark),transparent 0 6%,rgb(255 214 120 / .0) 6%,rgb(255 214 120 / .85) 14%,#fff6c8 24%,transparent 25%,transparent 50%,rgb(255 214 120 / .0) 50%,rgb(255 214 120 / .75) 56%,#fff6c8 64%,transparent 65%),
+    linear-gradient(rgb(242 181 68 / .38),rgb(242 181 68 / .38));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  filter:drop-shadow(0 0 6px rgb(255 214 120 / 1));animation:price-spark 3.2s linear infinite}
+@keyframes price-spark{to{--spark:360deg}}
+@media (prefers-reduced-motion:reduce){.hero-price::before{animation:none}}

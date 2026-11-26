@@ -7,6 +7,7 @@ import { HeroSearchDock } from '@/components/HeroSearchDock';
 import { AreaStrip } from '@/components/AreaStrip';
 import { FadeUpGrid } from '@/components/FadeUpGrid';
 import { SmoothAnchors } from '@/components/SmoothAnchors';
+import { StayPeek } from '@/components/StayPeek';
 import { HeroScroll } from '@/components/HeroScroll';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
@@ -181,6 +182,7 @@ export default async function Home({ searchParams }: Props) {
         </HeroScroll>
       )}
       <SmoothAnchors />
+      <StayPeek />
       {s.problem && <div className="alert">{s.problem}</div>}
       {s.note && <div className="alert">{s.note}</div>}
       {s.dated && trust}
