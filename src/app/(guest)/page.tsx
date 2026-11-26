@@ -5,6 +5,7 @@ import { formatPaise } from '@/lib/money';
 import { SearchAnyway } from '@/components/SearchAnyway';
 import { HeroSearchDock } from '@/components/HeroSearchDock';
 import { AreaStrip } from '@/components/AreaStrip';
+import { FadeUpGrid } from '@/components/FadeUpGrid';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
@@ -210,11 +211,11 @@ export default async function Home({ searchParams }: Props) {
             )}
             {filtered && hotels.length === 0 && <p className="mute">No stays match these filters. Try another price or place.</p>}
             {/* First page: card grid. After a search: one resort per row (wide screens; phones keep the cards). */}
-            <div className={r.dated ? 'grid results' : 'grid'}>
+            <FadeUpGrid className={r.dated ? 'grid results' : 'grid'}>
               {hotels.map((h) => (
                 <StayCard key={h.slug} h={h} dated={!!r.dated} nights={r.nights} carry={carry} saved={wish.includes(h.slug)} />
               ))}
-            </div>
+            </FadeUpGrid>
           </>
         ) : null}
       </section>

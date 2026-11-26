@@ -644,6 +644,11 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .pr-track::before,.pr-fill{top:17px}
 .pr-in{height:40px}
 @media (pointer:coarse){.pr-in::-webkit-slider-thumb{width:28px;height:28px}.pr-in::-moz-range-thumb{width:24px;height:24px}}
+/* All stays (FadeUpGrid): a card waits hidden, then fades up when its row is on screen. */
+.rv{opacity:0;transform:translateY(22px)}
+.rv.rv-in{animation:rv-up 560ms cubic-bezier(.23,1,.32,1) var(--d,0ms) both}
+@keyframes rv-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.rv.rv-in{animation:none}}
 /* Explore by area (AreaStrip): an endless strip that drifts, drags and flicks. Soft fade at both ends. */
 .area-strip{position:relative;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);padding:6px 0;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)}
 .area-strip.grabbing{cursor:grabbing}
