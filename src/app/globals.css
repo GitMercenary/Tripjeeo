@@ -65,6 +65,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .gp-panel{position:absolute;z-index:30;left:0;top:calc(100% + 8px);width:min(340px,92vw);padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(20 50 30 / .18);
   transform-origin:top left;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);
   transition:opacity 140ms ease-out,transform 140ms ease-out,visibility 0s linear 140ms}
+.gp-panel[data-up=true]{top:auto;bottom:calc(100% + 8px);transform-origin:bottom left}
 .gp-panel[data-open=true]{opacity:1;visibility:visible;transform:none;
   transition:opacity 200ms cubic-bezier(.23,1,.32,1),transform 200ms cubic-bezier(.23,1,.32,1),visibility 0s}
 @media (prefers-reduced-motion:reduce){.gp-panel,.gp-panel[data-open=true]{transform:none;transition:opacity 120ms ease,visibility 0s linear 120ms}}
@@ -76,7 +77,8 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .gp-btn:hover:not(:disabled){border-color:var(--accent);background:var(--surface)}
 .gp-btn:focus-visible,.gp-done:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gp-btn:disabled{opacity:.4;cursor:default}
-.gp-n{min-width:24px;text-align:center;font-weight:700;color:var(--ink)}
+.gp .gp-panel input.gp-n{width:52px;height:44px;min-height:44px;padding:0;text-align:center;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:none;outline:0;font-variant-numeric:tabular-nums}
+.gp .gp-panel input.gp-n:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgb(26 77 46 / .15)}
 .gp-note{margin:4px 0 0;font-size:12px;color:var(--mute);text-transform:none;letter-spacing:0;font-weight:400}
 .gp-done{width:100%;margin-top:12px}
 /* Styled dropdown (Destination, Guests). Opens with a short fade + slide; respects reduced motion. */
@@ -269,23 +271,61 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
   .hero-panel-foot span{padding-bottom:6px}
 }
 
-/* Entrance: headline, subtitle, price + trust, the panel, the line under it; 100 ms apart, 520 ms each, transform and
-   opacity only. Turned off under reduced motion (everything simply shows). */
-@keyframes hero-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* Entrance: headline, subtitle, price + trust, the panel, the line under it; 220 ms apart, about 1 s each (slow and
+   soft), transform and opacity only. Turned off under reduced motion (everything simply shows). */
+@keyframes hero-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes hero-fade{from{opacity:0}to{opacity:1}}
 @keyframes hero-shine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:no-preference){
-  .hero-band h1,.hero-band .hero-sub,.hero-price,.hero-panel,.hero-how{animation:hero-rise 520ms var(--ease-out) both}
-  .hero-band .hero-sub{animation-delay:100ms}
-  .hero-price{animation-delay:200ms}
-  .hero-band .trust li{animation:hero-fade 420ms ease-out both}
-  .hero-band .trust li:nth-child(1){animation-delay:260ms}
-  .hero-band .trust li:nth-child(2){animation-delay:320ms}
-  .hero-band .trust li:nth-child(3){animation-delay:380ms}
-  .hero-panel{animation-delay:300ms}
-  .hero-how{animation-delay:400ms}
-  .hero-cue{animation:hero-fade 420ms ease-out 520ms both}
-  .hero-price::after{animation:hero-shine 580ms ease-in-out 760ms both}
+  .hero-band h1,.hero-band .hero-sub,.hero-price,.hero-panel,.hero-how{animation:hero-rise 1000ms cubic-bezier(.25,.8,.25,1) both}
+  .hero-band .hero-sub{animation-delay:220ms}
+  .hero-price{animation-delay:440ms}
+  .hero-band .trust li{animation:hero-fade 800ms ease-out both}
+  .hero-band .trust li:nth-child(1){animation-delay:600ms}
+  .hero-band .trust li:nth-child(2){animation-delay:740ms}
+  .hero-band .trust li:nth-child(3){animation-delay:880ms}
+  .hero-panel{animation-delay:660ms}
+  .hero-how{animation-delay:880ms}
+  .hero-cue{animation:hero-fade 800ms ease-out 1100ms both}
+  .hero-price::after{animation:hero-shine 900ms ease-in-out 1500ms both}
+}
+
+/* Stage-by-stage hero (HeroScroll), computer and tablet only. Stage 1: headline, price, trust points. Stage 2 (one scroll
+   later): the photo crossfades to a second one and the search box and the rest rise in. The two photos are the band's own
+   pseudo-elements, behind its content (the band has its own layer, z-index 9, under the navbar's 10). Phones, short screens and
+   reduced motion get the whole hero at once (display:contents keeps their old order). */
+.hero-more{display:contents}
+.hero-photo2{display:none}
+@media (min-width:860px) and (min-height:620px) and (prefers-reduced-motion:no-preference){
+  .hero-run .hero-band{--soft-ease:cubic-bezier(.25,.8,.25,1);position:relative;z-index:9;background:#14532d}
+  .hero-run .hero-band::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .hero-run .hero-band::before{background:
+    linear-gradient(100deg,rgb(9 46 24 / .94) 0%,rgb(10 50 27 / .8) 38%,rgb(10 50 27 / .36) 72%,rgb(10 50 27 / .22) 100%),
+    linear-gradient(180deg,rgb(6 24 13 / .3) 0%,transparent 22%,transparent 62%,rgb(6 24 13 / .6) 100%),
+    url(/images/hero/kali-river-dusk.jpg) center/cover,url(/photos/hero.jpg) center 70%/cover,#14532d}
+  /* Photo 2 is a real element so its slow zoom is clipped to the hero (overflow:hidden) instead of spilling out. */
+  .hero-photo2{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:0;background:#14532d}
+  .hero-photo2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%;transform-origin:62% 58%}
+  .hero-photo2::after{content:"";position:absolute;inset:0;background:
+    linear-gradient(100deg,rgb(9 46 24 / .94) 0%,rgb(10 50 27 / .78) 40%,rgb(10 50 27 / .4) 74%,rgb(10 50 27 / .3) 100%),
+    linear-gradient(180deg,rgb(6 24 13 / .3) 0%,transparent 22%,transparent 60%,rgb(6 24 13 / .65) 100%)}
+  .hero-run[data-stage="2"] .hero-photo2{opacity:1}
+  .hero-run .hero-more{display:block;opacity:0;visibility:hidden}
+  .hero-run .hero-more .hero-panel,.hero-run .hero-more>.hero-how{translate:0 28px}
+  .hero-run[data-stage="2"] .hero-more{opacity:1;visibility:visible}
+  .hero-run[data-stage="2"] .hero-more .hero-panel,.hero-run[data-stage="2"] .hero-more>.hero-how{translate:none}
+  /* The fades start after the first paint (data-ready), so a page opened already scrolled shows stage 2 at once. */
+  .hero-run[data-ready] .hero-photo2{transition:opacity 1500ms cubic-bezier(.4,0,.2,1)}
+  /* The slow zoom-in on photo 2 starts as it fades in and keeps going gently for a few seconds. */
+  .hero-run[data-ready] .hero-photo2 img{transition:transform 600ms ease-out}
+  .hero-run[data-ready][data-stage="2"] .hero-photo2 img{transform:scale(1.14);transition:transform 9s cubic-bezier(.2,.55,.25,1)}
+  .hero-run[data-ready] .hero-more{transition:opacity 500ms ease-out,visibility 0s linear 500ms}
+  .hero-run[data-ready] .hero-more .hero-panel,.hero-run[data-ready] .hero-more>.hero-how{transition:translate 500ms ease-out}
+  .hero-run[data-ready][data-stage="2"] .hero-more{transition:opacity 900ms var(--soft-ease) 350ms,visibility 0s}
+  .hero-run[data-ready][data-stage="2"] .hero-more .hero-panel{transition:translate 1000ms var(--soft-ease) 350ms}
+  .hero-run[data-ready][data-stage="2"] .hero-more>.hero-how{transition:translate 1000ms var(--soft-ease) 500ms}
+  /* Jumped past the hero (scrollbar, link, refresh): show stage 2 at once, no fades. */
+  .hero-run[data-jump] .hero-photo2,.hero-run[data-jump] .hero-photo2 img,.hero-run[data-jump] .hero-more,.hero-run[data-jump] .hero-more .hero-panel,.hero-run[data-jump] .hero-more>.hero-how{transition:none!important}
 }
 
 /* Navbar search (HeroSearchDock): after scrolling past the hero, a pill sits in the middle of the glass navbar (under
@@ -644,6 +684,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 .pr-track::before,.pr-fill{top:17px}
 .pr-in{height:40px}
 @media (pointer:coarse){.pr-in::-webkit-slider-thumb{width:28px;height:28px}.pr-in::-moz-range-thumb{width:24px;height:24px}}
+#areas,#stays{scroll-margin-top:72px;outline:0}
 /* All stays (FadeUpGrid): a card waits hidden, then zooms in and up when its row is on screen. */
 .rv{opacity:0;transform:translateY(28px) scale(.92)}
 .rv.rv-in{animation:rv-up 1000ms cubic-bezier(.25,.8,.25,1) var(--d,0ms) both}

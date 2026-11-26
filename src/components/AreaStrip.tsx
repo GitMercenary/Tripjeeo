@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { glideTo } from '@/components/SmoothAnchors';
 
 export type AreaTile = { name: string; count: number; photo: string | null; on: boolean; href: string };
 
@@ -15,9 +17,12 @@ export function AreaStrip({ tiles }: { tiles: AreaTile[] }) {
   const root = useRef<HTMLDivElement>(null);
   const pos = useRef(0);
   const vel = useRef(0);
-  const drag = useRef<{ x: number; at: number; moved: number } | null>(null);
+  const drag = useRef<{ x: number; at: number; moved: number; caught: boolean } | null>(null);
   const hold = useRef(false); // pointer over, or focus inside
   const seen = useRef(true); // strip is on screen
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const waiting = useRef(false);
   const [grabbing, setGrabbing] = useState(false);
   const [repeat, setRepeat] = useState(1);
   const [still, setStill] = useState(false); // reduced motion: no drift, plain sideways scroll
@@ -82,10 +87,9 @@ export function AreaStrip({ tiles }: { tiles: AreaTile[] }) {
 
   const down = (e: React.PointerEvent) => {
     if (still || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    drag.current = { x: e.clientX, at: performance.now(), moved: 0 };
+    drag.current = { x: e.clientX, at: performance.now(), moved: 0, caught: false };
     vel.current = 0;
     setGrabbing(true);
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not needed */ }
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -93,6 +97,8 @@ export function AreaStrip({ tiles }: { tiles: AreaTile[] }) {
     const now = performance.now();
     const dx = e.clientX - d.x;
     d.moved += Math.abs(dx);
+    // Only once it is really a drag: capturing on a plain press would send the click to the strip instead of the card.
+    if (!d.caught && d.moved > 6) { d.caught = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not needed */ } }
     vel.current = (dx / Math.max(now - d.at, 1)) * 16.67;
     d.at = now;
     d.x = e.clientX;
@@ -105,7 +111,7 @@ export function AreaStrip({ tiles }: { tiles: AreaTile[] }) {
     drag.current = null;
     suppress.current = d.moved > 6;
     setGrabbing(false);
-    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    if (d.caught) { try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* already released */ } }
   };
   // A drag that ends over a card must not open it.
   const suppress = useRef(false);
@@ -114,10 +120,21 @@ export function AreaStrip({ tiles }: { tiles: AreaTile[] }) {
     suppress.current = false;
   };
 
+  // The new stays are on screen: glide down to them, so the guest does not have to scroll.
+  useEffect(() => {
+    if (!pending && waiting.current) { waiting.current = false; glideTo('#stays', true); }
+  }, [pending]);
+  const pick = (e: React.MouseEvent, href: string) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    waiting.current = true;
+    start(() => router.push(href.split('#')[0], { scroll: false }));
+  };
+
   const set = (i: number) => (
     <div className="area-set" key={i} ref={i === 0 ? set0 : undefined} aria-hidden={i > 0 ? true : undefined}>
       {tiles.map((t) => (
-        <Link key={t.name} href={t.href} scroll={false} draggable={false} tabIndex={i > 0 ? -1 : undefined}
+        <Link key={t.name} href={t.href} scroll={false} draggable={false} tabIndex={i > 0 ? -1 : undefined} onClick={(e) => pick(e, t.href)}
           className={`area-tile${t.on ? ' on' : ''}`} aria-current={t.on ? 'true' : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {t.photo ? <img src={t.photo} alt="" loading="lazy" draggable={false} /> : <span className="area-ph" />}

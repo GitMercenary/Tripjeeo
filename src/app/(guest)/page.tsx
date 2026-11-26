@@ -6,6 +6,8 @@ import { SearchAnyway } from '@/components/SearchAnyway';
 import { HeroSearchDock } from '@/components/HeroSearchDock';
 import { AreaStrip } from '@/components/AreaStrip';
 import { FadeUpGrid } from '@/components/FadeUpGrid';
+import { SmoothAnchors } from '@/components/SmoothAnchors';
+import { HeroScroll } from '@/components/HeroScroll';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
@@ -137,7 +139,11 @@ export default async function Home({ searchParams }: Props) {
         <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
       ) : (
         // Full-screen river photo under the header; left-aligned headline, price + trust row, dark search panel, one line below.
+        <HeroScroll>
         <section className="hero-band">
+          {/* Stage 2 photo (computer and tablet; see HeroScroll). Replace public/photos/hero.jpg with a real Tripjeeo photo. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="hero-photo2" aria-hidden="true"><img src="/photos/hero.jpg" alt="" loading="lazy" decoding="async" /></div>
           <div className="hero">
             {/* Each sentence on its own line on wide screens ("Stay by the Kali." / "Book in a minute."); phones wrap freely. */}
             <h1>{brand.tagline.split(/(?<=\.)\s+/).map((part, i) => <span key={i} className="h1-line">{part} </span>)}</h1>
@@ -153,6 +159,7 @@ export default async function Home({ searchParams }: Props) {
           </div>
           {/* Dark search panel: the fields, then "search without dates" on the left and a reassurance on the right. */}
           {/* After scrolling away, the navbar gets a search pill that brings this same panel down (HeroSearchDock). */}
+          <div className="hero-more">
           <HeroSearchDock>
             <div className="hero-panel">
               <SearchForm id="hero-search" compact action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} submitLabel="Search stays" />
@@ -169,8 +176,11 @@ export default async function Home({ searchParams }: Props) {
             <a href="#stays">Help me choose</a>
           </p>
           <a href="#stays" className="hero-cue">See all stays <span aria-hidden="true">↓</span></a>
+          </div>
         </section>
+        </HeroScroll>
       )}
+      <SmoothAnchors />
       {s.problem && <div className="alert">{s.problem}</div>}
       {s.note && <div className="alert">{s.note}</div>}
       {s.dated && trust}

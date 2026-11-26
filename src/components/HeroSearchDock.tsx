@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * Keeps the hero search one click away after the guest scrolls past it.
@@ -15,6 +16,7 @@ export function HeroSearchDock({ children }: { children: React.ReactNode }) {
   const pill = useRef<HTMLButtonElement>(null);
   const [away, setAway] = useState(false); // the hero panel is off screen
   const [open, setOpen] = useState(false);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false); // browser only. The pill lives in <body>, outside the hero's own layer, so it stays above the navbar
 
   // 1. Watch the panel's place in the hero (the header covers the top 57px of the screen).
   useEffect(() => {
@@ -66,11 +68,13 @@ export function HeroSearchDock({ children }: { children: React.ReactNode }) {
     <>
       <div ref={slot} className={`dock-slot${open ? ' dock-open' : ''}`}>{children}</div>
       {open && <div className="dock-shade" aria-hidden="true" />}
-      <button ref={pill} type="button" className={`dock-pill${away && !open ? ' on' : ''}`} onClick={show}
-        aria-label="Search stays" aria-expanded={open} tabIndex={away && !open ? 0 : -1} aria-hidden={!away || open}>
-        <svg className="dock-pill-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-        <span className="dock-pill-txt">Search stays</span>
-      </button>
+      {mounted && createPortal(
+        <button ref={pill} type="button" className={`dock-pill${away && !open ? ' on' : ''}`} onClick={show}
+          aria-label="Search stays" aria-expanded={open} tabIndex={away && !open ? 0 : -1} aria-hidden={!away || open}>
+          <svg className="dock-pill-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          <span className="dock-pill-txt">Search stays</span>
+        </button>,
+        document.body)}
     </>
   );
 }
