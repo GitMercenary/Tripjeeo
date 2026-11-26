@@ -163,7 +163,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
    Type: Figtree (layout.tsx). Scale: headline 72 / subtitle 20 / body 15-16 / small 13. */
 .hero-band{--head:57px;--ease-out:cubic-bezier(.23,1,.32,1);--sun:#f2b544;--go:#3fd37a;--go-hover:#5ee08f;--panel:#161b17;
   --field-line:rgb(255 255 255 / .14);--on-photo:rgb(255 255 255 / .9);--soft:rgb(255 255 255 / .62);
-  position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;
+  position:relative;display:flex;flex-direction:column;justify-content:center;
   min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head));box-sizing:border-box;
   margin:-16px calc(50% - 50vw) 8px;padding:56px max(20px,calc(50vw - 620px));color:#fff;
   font-family:var(--font-body),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -260,7 +260,7 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
   .hero-band .hero-sub{margin-top:10px;font-size:1rem}
   .hero-facts{display:contents}
   .hero-price{order:1;margin:16px 0 14px;align-self:flex-start;padding:10px 14px;font-size:16px}
-  .hero-panel{order:2}
+  .dock-slot{order:2}
   .hero-band .trust{order:3;margin-top:18px;flex-direction:column;gap:10px}
   .hero-how{order:4}
   .hero-cue{order:5}
@@ -287,6 +287,44 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
   .hero-cue{animation:hero-fade 420ms ease-out 520ms both}
   .hero-price::after{animation:hero-shine 580ms ease-in-out 760ms both}
 }
+
+/* Navbar search (HeroSearchDock): after scrolling past the hero, a pill sits in the middle of the glass navbar (under
+   the logo on phones). Clicking it brings the hero's own search panel down under the navbar. */
+.dock-pill{position:fixed;z-index:41;top:8px;left:50%;display:flex;align-items:center;gap:10px;width:min(460px,calc(100vw - 420px));min-height:42px;
+  padding:0 20px 0 18px;white-space:nowrap;border:1px solid rgb(255 255 255 / .7);border-radius:999px;color:var(--ink);
+  background:rgb(255 255 255 / .5);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .8),0 4px 16px -6px rgb(20 50 30 / .25);
+  font-family:var(--font-body),system-ui,sans-serif;font-size:14px;font-weight:500;cursor:pointer;
+  opacity:0;visibility:hidden;transform:translate(-50%,-4px);
+  transition:opacity 150ms ease-out,transform 150ms ease-out,visibility 0s linear 150ms,border-color 150ms ease,background-color 150ms ease}
+.dock-pill.on{opacity:1;visibility:visible;transform:translate(-50%,0);
+  transition:opacity 200ms cubic-bezier(.23,1,.32,1),transform 200ms cubic-bezier(.23,1,.32,1),visibility 0s,border-color 150ms ease,background-color 150ms ease}
+@media (hover:hover) and (pointer:fine){.dock-pill.on:hover{border-color:rgb(20 83 45 / .3);background:rgb(255 255 255 / .65)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dock-pill{background:rgb(255 255 255 / .95)}}
+.dock-pill:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.dock-pill-ic{flex:none;color:var(--primary)}
+
+/* The panel, brought down under the navbar. */
+.dock-open .hero-panel{position:fixed;z-index:40;top:calc(57px + 10px);left:0;right:0;width:min(1040px,calc(100vw - 32px));margin:0 auto;
+  animation:dock-in 220ms cubic-bezier(.23,1,.32,1) both}
+.dock-shade{position:fixed;z-index:39;inset:57px 0 0;background:rgb(6 20 11 / .45);animation:hero-fade 200ms ease-out both}
+@keyframes dock-in{from{opacity:0;transform:translateY(-10px) scale(.985)}to{opacity:1;transform:none}}
+@media (max-width:719px){
+  /* Phones: just a round search icon in the navbar, left of Stays / Wishlist. */
+  .dock-pill{left:auto;right:136px;top:7px;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;gap:0;transform:translateY(-4px);
+    background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dock-pill.on:hover{background:none;border-color:transparent}
+  .dock-pill-ic{width:20px;height:20px}
+  .dock-pill.on{transform:none}
+  .dock-pill:active{transform:scale(.95)}
+  .dock-pill-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media (max-width:359px){.dock-pill{display:none}} /* too narrow: it would sit on the logo; the hero search is a short scroll away */
+@media (prefers-reduced-motion:reduce){
+  .dock-pill,.dock-pill.on{transition:opacity 120ms ease,visibility 0s linear 120ms;transform:translate(-50%,0)}
+  .dock-open .hero-panel,.dock-shade{animation:none}
+}
+@media (prefers-reduced-motion:reduce) and (max-width:719px){.dock-pill,.dock-pill.on{transform:none}}
 
 /* Result + stay cards */
 .stay{display:block;color:inherit;text-decoration:none}

@@ -3,6 +3,7 @@ import { brand } from '@/config/brand';
 import { heroFromPrice, searchStays } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
 import { SearchAnyway } from '@/components/SearchAnyway';
+import { HeroSearchDock } from '@/components/HeroSearchDock';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
@@ -149,13 +150,16 @@ export default async function Home({ searchParams }: Props) {
             {trust}
           </div>
           {/* Dark search panel: the fields, then "search without dates" on the left and a reassurance on the right. */}
-          <div className="hero-panel">
-            <SearchForm id="hero-search" compact action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} submitLabel="Search stays" />
-            <div className="hero-panel-foot">
-              <SearchAnyway form="hero-search" />
-              <span>You can add dates later</span>
+          {/* After scrolling away, the navbar gets a search pill that brings this same panel down (HeroSearchDock). */}
+          <HeroSearchDock>
+            <div className="hero-panel">
+              <SearchForm id="hero-search" compact action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} submitLabel="Search stays" />
+              <div className="hero-panel-foot">
+                <SearchAnyway form="hero-search" />
+                <span>You can add dates later</span>
+              </div>
             </div>
-          </div>
+          </HeroSearchDock>
           <p className="hero-how">
             Search, choose your stay, pay securely, then get confirmation on WhatsApp. Not sure yet?{' '}
             <a href="#areas">Browse by area →</a> or{' '}
