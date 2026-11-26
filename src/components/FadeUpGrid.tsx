@@ -18,7 +18,7 @@ export function FadeUpGrid({ className, children }: { className?: string; childr
         for (const row of rows.values()) {
           row.sort((a, b) => a.offsetLeft - b.offsetLeft).forEach((t, i) => {
             io.current?.unobserve(t);
-            t.style.setProperty('--d', `${i * 90}ms`);
+            t.style.setProperty('--d', `${i * 160}ms`);
             t.classList.add('rv-in');
             t.addEventListener('animationend', () => { t.classList.remove('rv', 'rv-in'); t.style.removeProperty('--d'); }, { once: true });
           });
