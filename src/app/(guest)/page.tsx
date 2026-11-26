@@ -10,7 +10,7 @@ import { StayFilters } from '@/components/StayFilters';
 import { TAG_FILTERS, hasTags } from '@/lib/stayTags';
 import { SortMenu } from '@/components/SortMenu';
 
-type Props = { searchParams: Promise<{ in?: string; out?: string; guests?: string; area?: string; place?: string; pmin?: string; pmax?: string; avail?: string; sort?: string; tag?: string | string[] }> };
+type Props = { searchParams: Promise<{ in?: string; out?: string; guests?: string; adults?: string; children?: string; area?: string; place?: string; pmin?: string; pmax?: string; avail?: string; sort?: string; tag?: string | string[] }> };
 
 // Rendered per request: availability changes minute to minute. One SQL call (guest_search) per page.
 export default async function Home({ searchParams }: Props) {
@@ -86,6 +86,8 @@ export default async function Home({ searchParams }: Props) {
   if (s.in) keep.in = s.in;
   if (s.out) keep.out = s.out;
   keep.guests = String(s.guests);
+  keep.adults = String(s.adults);
+  keep.children = String(s.children);
   if (area) keep.area = area;
   if (q.sort === 'low' || q.sort === 'high') keep.sort = q.sort;
   const clearHref = `/${searchQuery(s, area ? { area } : {})}#stays`;
@@ -97,7 +99,7 @@ export default async function Home({ searchParams }: Props) {
     <>
       {/* Big logo + heading only on the first page; after a search the results take the space. */}
       {s.dated ? (
-        <SearchForm action="/" in={s.in} out={s.out} guests={s.guests} areas={areas} area={area} />
+        <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
       ) : (
         // On PC this becomes a full-width green band holding logo, heading and search. Phones look as before.
         <section className="hero-band">
@@ -105,7 +107,7 @@ export default async function Home({ searchParams }: Props) {
             <h1>{brand.tagline}</h1>
             <p className="mute">Riverside cottages, jungle camps and homestays in {brand.region}.</p>
           </div>
-          <SearchForm action="/" in={s.in} out={s.out} guests={s.guests} areas={areas} area={area} />
+          <SearchForm action="/" in={s.in} out={s.out} adults={s.adults} childCount={s.children} areas={areas} area={area} />
         </section>
       )}
       {s.problem && <div className="alert">{s.problem}</div>}

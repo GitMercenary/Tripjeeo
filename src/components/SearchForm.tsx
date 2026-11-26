@@ -1,11 +1,13 @@
-import { todayIST, addDays, MAX_BOOK_AHEAD_DAYS, MAX_GUESTS } from '@/lib/dates';
+import { todayIST, addDays, MAX_BOOK_AHEAD_DAYS } from '@/lib/dates';
 import { Dropdown } from '@/components/Dropdown';
+import { GuestPicker } from '@/components/GuestPicker';
 
 type Props = {
   action: string;
   in: string | null;
   out: string | null;
-  guests: number;
+  adults: number;
+  childCount: number;
   compact?: boolean;
   /** Destinations to offer (home page only). Without it the form has no Destination field. */
   areas?: string[];
@@ -13,7 +15,7 @@ type Props = {
 };
 
 // Plain HTML form (GET): works with no JavaScript, keeps the search in the URL so it can be shared.
-export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact, areas, area }: Props) {
+export function SearchForm({ action, in: checkIn, out: checkOut, adults, childCount, compact, areas, area }: Props) {
   const today = todayIST();
   const dest = areas && areas.length > 0;
   return (
@@ -41,8 +43,7 @@ export function SearchForm({ action, in: checkIn, out: checkOut, guests, compact
       </div>
       <div className="f-guests">
         <label id="guests-l" htmlFor="guests">Guests</label>
-        <Dropdown id="guests" name="guests" ariaLabelledBy="guests-l" defaultValue={String(guests)}
-          options={Array.from({ length: MAX_GUESTS }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'guest' : 'guests'}` }))} />
+        <GuestPicker adultCount={adults} childCount={childCount} />
       </div>
       <button className="btn" type="submit">Search</button>
     </form>

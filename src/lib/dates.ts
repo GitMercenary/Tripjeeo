@@ -82,7 +82,10 @@ export function formatTime(hhmm: string): string {
 export type Search = {
   in: string | null;
   out: string | null;
+  /** Total guests (adults + children): what the stay search and room fit use. */
   guests: number;
+  adults: number;
+  children: number;
   /** Both dates given and bookable. */
   dated: boolean;
   /** Dates were given but can't be used; say why. */
@@ -91,20 +94,35 @@ export type Search = {
   note?: string;
 };
 
-type Raw = { in?: string | string[]; out?: string | string[]; guests?: string | string[] };
+type Raw = { in?: string | string[]; out?: string | string[]; guests?: string | string[]; adults?: string | string[]; children?: string | string[] };
+export const MAX_CHILDREN = 10;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /** Read ?in=&out=&guests= from a URL. Never throws; bad input becomes "no dates" plus a message. */
 export function parseSearch(q: Raw, today: string = todayIST()): Search {
-  const rawGuests = first(q.guests);
-  const g = Number.parseInt(rawGuests ?? '', 10);
-  const guests = Number.isFinite(g) ? Math.min(Math.max(g, 1), MAX_GUESTS) : 2;
-  const changed = rawGuests !== undefined && rawGuests !== '' && guests !== g;
-  const extra = changed ? { note: `We can book 1 to ${MAX_GUESTS} guests online, so we are showing ${guests} ${guests === 1 ? 'guest' : 'guests'}.` } : {};
+  // ?adults=&children= when given; an older link with only ?guests= means that many adults.
+  const rawAdults = first(q.adults), rawChildren = first(q.children), rawGuests = first(q.guests);
+  const split = rawAdults !== undefined && rawAdults !== '';
+  const num = (v: string | undefined) => Number.parseInt(v ?? '', 10);
+  let adults: number, children: number, ok: boolean;
+  if (split) {
+    const a = num(rawAdults), c = num(rawChildren);
+    adults = Number.isFinite(a) ? Math.min(Math.max(a, 1), MAX_GUESTS) : 2;
+    children = Number.isFinite(c) ? Math.min(Math.max(c, 0), MAX_CHILDREN) : 0;
+    children = Math.min(children, MAX_GUESTS - adults); // adults and children together fit the online limit
+    ok = adults + children === (Number.isFinite(a) ? a : 2) + (Number.isFinite(c) ? c : 0);
+  } else {
+    const g = num(rawGuests);
+    adults = Number.isFinite(g) ? Math.min(Math.max(g, 1), MAX_GUESTS) : 2;
+    children = 0;
+    ok = !(rawGuests !== undefined && rawGuests !== '') || adults === g;
+  }
+  const guests = adults + children;
+  const extra = ok ? {} : { note: `We can book 1 to ${MAX_GUESTS} guests online, so we are showing ${guests} ${guests === 1 ? 'guest' : 'guests'}.` };
   const i = first(q.in);
   const o = first(q.out);
-  if (!i && !o) return { in: null, out: null, guests, dated: false, problem: null, ...extra };
-  const none = (problem: string): Search => ({ in: isIsoDate(i) ? i : null, out: isIsoDate(o) ? o : null, guests, dated: false, problem, ...extra });
+  if (!i && !o) return { in: null, out: null, guests, adults, children, dated: false, problem: null, ...extra };
+  const none = (problem: string): Search => ({ in: isIsoDate(i) ? i : null, out: isIsoDate(o) ? o : null, guests, adults, children, dated: false, problem, ...extra });
   // A date that looks like one but doesn't exist (30 Feb) gets its own message.
   const fake = (d: string | undefined) => !!d && ISO.test(d) && !isIsoDate(d);
   if (fake(i) || fake(o)) return none('That date does not exist. Pick your dates from the calendar.');
@@ -112,15 +130,23 @@ export function parseSearch(q: Raw, today: string = todayIST()): Search {
   if (i < today) return none('Check-in is in the past. Pick a new date.');
   if (o <= i) return none('Check-out must be after check-in.');
   if (nightsBetween(i, o) > MAX_NIGHTS) return none(`You can book up to ${MAX_NIGHTS} nights at a time.`);
-  return { in: i, out: o, guests, dated: true, problem: null, ...extra };
+  return { in: i, out: o, guests, adults, children, dated: true, problem: null, ...extra };
+}
+
+/** "2 adults", "2 adults, 1 child". Children are only mentioned when there are some. */
+export function guestSummary(adults: number, children: number): string {
+  const a = `${adults} ${adults === 1 ? 'adult' : 'adults'}`;
+  return children > 0 ? `${a}, ${children} ${children === 1 ? 'child' : 'children'}` : a;
 }
 
 /** '?in=…&out=…&guests=…' to carry a search from page to page ('' when there is nothing to carry). */
-export function searchQuery(s: Pick<Search, 'in' | 'out' | 'guests'>, extra: Record<string, string | number> = {}): string {
+export function searchQuery(s: Pick<Search, 'in' | 'out' | 'guests' | 'adults' | 'children'>, extra: Record<string, string | number> = {}): string {
   const p = new URLSearchParams();
   if (s.in) p.set('in', s.in);
   if (s.out) p.set('out', s.out);
   p.set('guests', String(s.guests));
+  p.set('adults', String(s.adults));
+  p.set('children', String(s.children));
   for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
   return `?${p.toString()}`;
 }

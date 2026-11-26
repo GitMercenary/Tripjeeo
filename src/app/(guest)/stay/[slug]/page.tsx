@@ -18,7 +18,7 @@ import { areaInfo, mapLinkUrl } from '@/lib/areas';
 import { AreaMap } from '@/components/AreaMap';
 import { serverWishlist } from '@/lib/wishlistServer';
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string; place?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ in?: string; out?: string; guests?: string; adults?: string; children?: string; place?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -45,7 +45,7 @@ export default async function StayPage({ params, searchParams }: Props) {
     .filter((h) => h.slug !== hotel.slug)
     .sort((a, b) => Number(b.area === hotel.area) - Number(a.area === hotel.area) || Number(a.sold_out) - Number(b.sold_out))
     .slice(0, 4);
-  const carry = s.dated ? searchQuery(s) : `?guests=${s.guests}`;
+  const carry = searchQuery(s);
   const back = s.dated || place ? `/${searchQuery(s, place ? { place } : {})}#stays` : '/#stays';
   const nightsLabel = hotel.nights === 1 ? '1 night' : `${hotel.nights} nights`;
   const page = `${hotel.id}:${s.in ?? ''}:${s.out ?? ''}:${s.guests}`;
@@ -82,10 +82,10 @@ export default async function StayPage({ params, searchParams }: Props) {
             <span>📅 <strong>{formatRange(s.in, s.out)}</strong> · {s.guests} {s.guests === 1 ? 'guest' : 'guests'}</span>
             <span className="trip-change">Change</span>
           </summary>
-          <SearchForm action={`/stay/${hotel.slug}#rooms`} in={s.in} out={s.out} guests={s.guests} />
+          <SearchForm action={`/stay/${hotel.slug}#rooms`} in={s.in} out={s.out} adults={s.adults} childCount={s.children} />
         </details>
       ) : (
-        <SearchForm action={`/stay/${hotel.slug}#rooms`} in={s.in} out={s.out} guests={s.guests} />
+        <SearchForm action={`/stay/${hotel.slug}#rooms`} in={s.in} out={s.out} adults={s.adults} childCount={s.children} />
       )}
       {s.problem && <div className="alert">{s.problem}</div>}
       {s.note && <div className="alert">{s.note}</div>}
@@ -155,7 +155,7 @@ export default async function StayPage({ params, searchParams }: Props) {
 
       {hotel.dated && s.in && s.out && hotel.room_types.some((r) => (r.free ?? 0) > 0) && (
         <ReserveBar page={page} nightsLabel={nightsLabel}
-          hidden={{ hotel: hotel.id, in: s.in, out: s.out, guests: String(s.guests) }} />
+          hidden={{ hotel: hotel.id, in: s.in, out: s.out, guests: String(s.guests), adults: String(s.adults), children: String(s.children) }} />
       )}
       {hotel.dated && s.in && s.out && (
         <p className="mute small">Showing {formatRange(s.in, s.out)} · {nightsLabel} · {s.guests} {s.guests === 1 ? 'guest' : 'guests'}. Rooms are held for 10 minutes while you pay.</p>

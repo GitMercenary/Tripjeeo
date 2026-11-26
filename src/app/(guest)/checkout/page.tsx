@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { quoteStay } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
-import { formatDay, formatTime, parseSearch } from '@/lib/dates';
+import { formatDay, formatTime, guestSummary, parseSearch } from '@/lib/dates';
 import { checkoutErrorMessage, isUuid } from '@/lib/validate';
 import { paymentsMode } from '@/lib/payments';
 import { Row, StaySummary } from '@/components/StaySummary';
@@ -9,7 +9,7 @@ import { CheckoutForm } from './CheckoutForm';
 
 export const metadata = { title: 'Checkout', robots: { index: false } };
 
-type Q = { hotel?: string; r?: string | string[]; rt?: string; rooms?: string; in?: string; out?: string; guests?: string };
+type Q = { hotel?: string; r?: string | string[]; rt?: string; rooms?: string; in?: string; out?: string; guests?: string; adults?: string; children?: string };
 type Props = { searchParams: Promise<Q> };
 
 const MAX_TYPES = 5;
@@ -52,7 +52,7 @@ export default async function Checkout({ searchParams }: Props) {
     const one = s.in && s.out && isUuid(first) ? await quoteStay(q.hotel, s.in, s.out, [{ room_type_id: first, rooms: 1 }]) : null;
     const slug = one?.data?.hotel.slug;
     return bad(`You can book up to ${MAX_TYPES} room types in one booking. Pick fewer, or make a second booking for the rest.`,
-      slug ? `/stay/${slug}?in=${s.in}&out=${s.out}&guests=${s.guests}#rooms` : '/');
+      slug ? `/stay/${slug}?in=${s.in}&out=${s.out}&guests=${s.guests}&adults=${s.adults}&children=${s.children}#rooms` : '/');
   }
   if (!s.dated || !s.in || !s.out) return bad(s.problem ?? 'Pick your dates first.');
 
@@ -60,7 +60,7 @@ export default async function Checkout({ searchParams }: Props) {
   if (res.error || !res.data) return bad(checkoutErrorMessage(res.error ?? undefined));
   const quote = res.data;
   const lines = quote.lines;
-  const back = `/stay/${quote.hotel.slug}?in=${s.in}&out=${s.out}&guests=${s.guests}#rooms`;
+  const back = `/stay/${quote.hotel.slug}?in=${s.in}&out=${s.out}&guests=${s.guests}&adults=${s.adults}&children=${s.children}#rooms`;
   const tooMany = s.guests > quote.capacity;
 
   // Every problem in one message, so the guest fixes it all in one go.
@@ -96,7 +96,8 @@ export default async function Checkout({ searchParams }: Props) {
               items={lines.map((l) => ({ room_type_id: l.room_type_id, rooms: l.rooms }))}
               checkIn={quote.check_in}
               checkOut={quote.check_out}
-              guests={Math.min(s.guests, quote.capacity)}
+              adults={s.adults}
+              childCount={s.children}
               totalLabel={formatPaise(quote.total_paise)}
               checkInLabel={formatTime(quote.hotel.check_in_time)}
               mode={mode}
@@ -118,7 +119,7 @@ export default async function Checkout({ searchParams }: Props) {
             </details>
           )}>
           {lines.map((l) => <Row key={l.room_type_id} label="Room" value={`${l.rooms} × ${l.name}`} />)}
-          <Row label="Guests" value={tooMany ? `${s.guests} (rooms fit ${quote.capacity})` : s.guests} />
+          <Row label="Guests" value={`${tooMany ? `${s.guests} (rooms fit ${quote.capacity})` : s.guests}${s.children > 0 ? `: ${guestSummary(s.adults, s.children)}` : ''}`} />
           {lines.filter((l) => l.meals).map((l) => <Row key={`m-${l.room_type_id}`} label={lines.length > 1 ? `Meals · ${l.name}` : 'Meals'} value={l.meals!} />)}
         </StaySummary>
       </div>

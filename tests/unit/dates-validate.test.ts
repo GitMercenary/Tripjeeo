@@ -16,7 +16,7 @@ test('isIsoDate rejects impossible dates', () => {
 
 test('parseSearch: bad or past input never throws, explains instead', () => {
   const t = '2026-11-20';
-  assert.deepEqual(parseSearch({}, t), { in: null, out: null, guests: 2, dated: false, problem: null });
+  assert.deepEqual(parseSearch({}, t), { in: null, out: null, guests: 2, adults: 2, children: 0, dated: false, problem: null });
   assert.equal(parseSearch({ in: '2026-12-12', out: '2026-12-14', guests: '4' }, t).dated, true);
   assert.match(parseSearch({ in: '2026-11-01', out: '2026-11-03' }, t).problem ?? '', /past/);
   assert.match(parseSearch({ in: '2026-12-14', out: '2026-12-12' }, t).problem ?? '', /after/);
