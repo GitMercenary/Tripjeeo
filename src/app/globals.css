@@ -954,3 +954,51 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 @media (prefers-reduced-motion:reduce){.more-stays .stay-wrap>.stay:hover{transform:none}}
 .am-icon{width:40px;height:40px;border-radius:12px}
 .am-icon .ico{width:23px;height:23px;stroke-width:1.6}
+
+/* Admin: Resorts list and the resort editor (admin/resorts). */
+.res-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:8px}
+.res-head h1{margin-bottom:4px}
+.res-add{width:min(420px,100%);margin:0}
+.res-list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin:16px 0;padding:0;list-style:none}
+.res-card{display:flex;gap:14px;height:100%;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;color:inherit;text-decoration:none;
+  transition:border-color 160ms ease-out,box-shadow 160ms ease-out,transform 160ms ease-out}
+@media (hover:hover) and (pointer:fine){.res-card:hover{border-color:var(--accent);box-shadow:0 10px 24px -14px rgb(20 50 30 / .35);transform:translateY(-2px)}}
+.res-thumb{flex:none;display:grid;place-items:center;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--surface);color:var(--mute);font-size:12px}
+.res-thumb img{width:100%;height:100%;object-fit:cover}
+.res-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.res-name{font-weight:700;font-size:17px;color:var(--primary)}
+.res-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px}
+.res-status{padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eceee9;color:#4a4f46}
+.res-live{background:#dff1e2;color:#1b5e20}
+.res-paused{background:#fbf0dc;color:#6b4a0a}
+.res-hidden,.res-draft{background:#eceee9;color:#4a4f46}
+.ed-block h2{margin-top:0}
+.ed-grid{display:grid;gap:0 16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.ed-wide{grid-column:1/-1}
+.ed-grid textarea{resize:vertical}
+.ed-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px}
+.ed-ok{color:#1b5e20;font-weight:700}
+.ed-err{color:var(--danger);font-weight:600}
+.ed-del{color:var(--danger)}
+.ed-photos ul{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;padding:0;list-style:none}
+.ed-photos li{position:relative;width:132px;height:96px;border-radius:10px;overflow:hidden;background:var(--surface)}
+.ed-photos li img{width:100%;height:100%;object-fit:cover}
+.ed-cover{position:absolute;top:6px;left:6px;padding:2px 8px;border-radius:999px;background:rgb(0 0 0 / .6);color:#fff;font-size:11px;font-weight:700}
+.ed-ph-btns{position:absolute;right:4px;bottom:4px;display:flex;gap:4px}
+.ed-ph-btns button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:rgb(255 255 255 / .92);color:#1c1f1a;font-size:13px;cursor:pointer}
+.ed-ph-btns button:disabled{opacity:.35;cursor:default}
+.ed-ph-add button{width:100%;height:100%;border:1.5px dashed var(--line);border-radius:10px;background:#fff;color:var(--primary);font:inherit;font-weight:700;cursor:pointer}
+.ed-rooms-h{margin-top:28px}
+.ed-room-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.ed-room-head h3{margin:0}
+.ed-check{display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:600;cursor:pointer}
+.ed-check input{width:18px;height:18px;margin:0}
+.ed-off{background:#fafaf8}
+.ed-off .ed-room-head h3{color:var(--mute)}
+.ed-rates{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.ed-rates h4{margin:0 0 6px}
+.ed-rates ul{margin:0 0 6px;padding:0;list-style:none}
+.ed-rates li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ed-rate-add{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));align-items:end}
+.ed-rate-btn{padding-top:12px}
+@media (max-width:599px){.ed-grid{grid-template-columns:1fr 1fr}.ed-grid>div:has(textarea),.ed-grid>div:has(#r-name),.ed-grid>div:has([id^="rn-"]),.ed-grid>div:has([id^="rd-"]),.ed-grid>div:has(#r-addr),.ed-grid>div:has(#r-maps),.ed-grid>div:has(#r-status){grid-column:1/-1}}

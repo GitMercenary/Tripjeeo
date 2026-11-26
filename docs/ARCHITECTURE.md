@@ -87,6 +87,12 @@ closed  = closure block on the type or whole hotel, or room type inactive
   `reception` role, `blocks` and the desk functions (`create_block`, `close_dates`, `set_booking_status`); they are unused
   by the app and kept so no migration is needed. They can be dropped later in a migration.
 
+- **Admin Resorts page** (`/admin/resorts`, migration 0029): the owner edits a resort's details, photos, rooms, prices
+  and season prices on the website. Saving sets `hotels.managed_on_site`, and from then on Sync no longer changes,
+  hides or switches off that resort or its rooms (the month sheet is still read for walk-ins, by room name).
+  "Give back to the sheet" clears the flag. Photos upload to the public Storage bucket `resort-photos`
+  (local demo: `public/uploads/`, not committed).
+
 ## 6. Roles matrix (enforced in Postgres, not in the UI)
 
 The Reception column is what the database still allows; there is no reception app or login any more.

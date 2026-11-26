@@ -9,3 +9,6 @@ next-env.d.ts
 .vercel/
 .DS_Store
 supabase/.temp/
+
+# Local demo photo uploads (admin Resorts page); production uses Supabase Storage
+public/uploads/

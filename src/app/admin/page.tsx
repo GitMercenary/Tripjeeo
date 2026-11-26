@@ -35,6 +35,7 @@ export default async function AdminHome() {
         sheetUrl={sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null} />
       <SheetOwed rows={owed.rows} keySet={owed.keySet} error={owed.error} more={owed.rows.length >= OWED_LIMIT} />
       <p className="row-btns">
+        <Link className="btn" href="/admin/resorts">Resorts</Link>
         <Link className="btn" href="/admin/bookings">Bookings</Link>
         <Link className="btn" href="/admin/today">Today</Link>
         <Link className="btn" href="/admin/availability">Availability</Link>
