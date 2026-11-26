@@ -12,8 +12,8 @@ import { Offers } from '@/components/Offers';
 import { RoomThumb } from '@/components/RoomThumb';
 import { StayCard } from '@/components/StayCard';
 import { roomFactIcon } from '@/lib/stayTags';
+import { Ico } from '@/components/Ico';
 import { WishButton } from '@/components/WishButton';
-import { brand } from '@/config/brand';
 import { areaInfo, mapLinkUrl } from '@/lib/areas';
 import { AreaMap } from '@/components/AreaMap';
 import { serverWishlist } from '@/lib/wishlistServer';
@@ -58,13 +58,9 @@ export default async function StayPage({ params, searchParams }: Props) {
         <h1>{hotel.name}</h1>
         <WishButton slug={hotel.slug} name={hotel.name} saved={wish.includes(hotel.slug)} big />
       </div>
-      <p className="stay-loc">
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.6 7-12.2A7 7 0 0 0 5 9.8C5 15.4 12 22 12 22z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><circle cx="12" cy="9.8" r="2.6" fill="currentColor" /></svg>
-        <span>{hotel.area ? `${hotel.area}, ` : ''}{brand.region}</span>
-      </p>
       <p className="stay-times mute small">
-        <span>🕑 Check-in {formatTime(hotel.check_in_time)}</span>
-        <span>🕚 Check-out {formatTime(hotel.check_out_time)}</span>
+        <span><Ico name="clock" size={16} /> Check-in {formatTime(hotel.check_in_time)}</span>
+        <span><Ico name="clock" size={16} /> Check-out {formatTime(hotel.check_out_time)}</span>
       </p>
       {hotel.description && (
         <>
@@ -105,8 +101,8 @@ export default async function StayPage({ params, searchParams }: Props) {
                 <div>
                   <h3>{r.name}</h3>
                   <div className="room-facts">
-                    <span>👤 Up to {r.max_guests} {r.max_guests === 1 ? 'guest' : 'guests'}</span>
-                    {r.meals && <span>🍽 {r.meals}</span>}
+                    <span><Ico name="family" size={16} /> Up to {r.max_guests} {r.max_guests === 1 ? 'guest' : 'guests'}</span>
+                    {r.meals && <span><Ico name="utensils" size={16} /> {r.meals}</span>}
                   </div>
                 </div>
               </div>
@@ -114,7 +110,7 @@ export default async function StayPage({ params, searchParams }: Props) {
                 // Bed type, size, bathroom… written as "1 king bed · 240 sq ft · Attached bathroom".
                 <ul className="room-desc">
                   {r.description.split('·').map((f) => f.trim()).filter(Boolean).map((f) => (
-                    <li key={f}><span aria-hidden="true">{roomFactIcon(f)}</span> {f}</li>
+                    <li key={f}><span aria-hidden="true"><Ico name={roomFactIcon(f)} size={18} /></span> {f}</li>
                   ))}
                 </ul>
               )}

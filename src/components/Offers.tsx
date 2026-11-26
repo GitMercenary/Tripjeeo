@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { amenityIcon, groupOffers } from '@/lib/stayTags';
+import { Ico } from '@/components/Ico';
 import { TagList } from '@/components/TagList';
 
 /** "What this place offers": a short mix from every group, and "Show all N" opens the full grouped list. */
@@ -22,7 +23,7 @@ export function Offers({ tags, top = 10 }: { tags: string[]; top?: number }) {
     <>
       <ul className="offers-top">
         {picks.map((t) => (
-          <li key={t}><span className="am-icon" aria-hidden="true">{amenityIcon(t)}</span>{t}</li>
+          <li key={t}><span className="am-icon" aria-hidden="true"><Ico name={amenityIcon(t)} /></span>{t}</li>
         ))}
       </ul>
       {total > picks.length && (

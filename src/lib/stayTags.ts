@@ -18,21 +18,21 @@ export type TagKey = (typeof TAG_FILTERS)[number]['key'];
 
 // Icon for any amenity text on the resort page (first match wins; ✓ when nothing fits).
 const ICONS: [RegExp, string][] = [
-  [/breakfast/i, '🍳'], [/tea|coffee/i, '☕'], [/bbq|barbecue/i, '🍖'], [/veg/i, '🥗'], [/buffet|meal|restaurant|food|room service/i, '🍽'],
-  [/kitchen/i, '🍳'], [/\btv\b/i, '📺'], [/air cond|ac rooms?/i, '❄'], [/drinking water/i, '💧'], [/hot water/i, '🚿'], [/fan/i, '🌀'],
-  [/fridge/i, '🧊'], [/kettle/i, '🫖'], [/wardrobe/i, '🚪'], [/hair dryer/i, '💨'], [/iron/i, '👔'], [/intercom/i, '☎'],
-  [/charging/i, '🔌'], [/reading light|lantern|torch|solar/i, '💡'], [/clothes line/i, '👕'],
-  [/towel|toiletr/i, '🧴'], [/mosquito/i, '🦟'], [/power/i, '🔌'], [/wi-?fi/i, '📶'], [/locker/i, '🔒'],
-  [/housekeeping/i, '🧹'], [/smoke-free/i, '🚭'], [/fire ext/i, '🧯'], [/luggage/i, '🧳'], [/upi|card/i, '💳'],
-  [/pool/i, '🏊'], [/river|backwater|lake/i, '🌊'], [/sunset|viewpoint/i, '🌅'], [/forest view/i, '🌲'], [/treehouse/i, '🛖'],
-  [/balcony|sit-?out/i, '🪑'], [/hammock/i, '🛏'], [/garden|lawn/i, '🌿'], [/plantation|farm/i, '🌾'], [/campfire/i, '🔥'],
-  [/bird/i, '🦜'], [/naturalist|jungle|trek|trail|walk/i, '🥾'], [/raft|kayak|river crossing/i, '🛶'], [/zip/i, '🧗'],
-  [/life jacket|guide/i, '🦺'], [/indoor games|common room/i, '🎲'], [/adventure/i, '🎯'], [/kids|family/i, '👨‍👩‍👧'],
-  [/parking/i, '🅿'], [/pet/i, '🐾'], [/bike/i, '🚲'], [/budget/i, '💰'], [/laundry/i, '🧺'], [/reception/i, '🛎'],
-  [/cctv/i, '📹'], [/doctor/i, '🩺'], [/first aid/i, '🩹'],
+  [/breakfast/i, 'egg'], [/tea|coffee/i, 'cup'], [/bbq|barbecue/i, 'grill'], [/veg/i, 'leaf'], [/buffet|meal|restaurant|food|room service/i, 'utensils'],
+  [/kitchen/i, 'egg'], [/\btv\b/i, 'tv'], [/air cond|ac rooms?/i, 'snow'], [/drinking water/i, 'drop'], [/hot water/i, 'shower'], [/fan/i, 'fan'],
+  [/fridge/i, 'fridge'], [/kettle/i, 'cup'], [/wardrobe/i, 'wardrobe'], [/hair dryer/i, 'wind'], [/iron/i, 'shirt'], [/intercom/i, 'phone'],
+  [/charging/i, 'plug'], [/reading light|lantern|torch|solar/i, 'bulb'], [/clothes line/i, 'shirt'],
+  [/towel|toiletr/i, 'soap'], [/mosquito/i, 'bug'], [/power/i, 'plug'], [/wi-?fi/i, 'wifi'], [/locker/i, 'lock'],
+  [/housekeeping/i, 'broom'], [/smoke-free/i, 'nosmoke'], [/fire ext/i, 'fire'], [/luggage/i, 'bag'], [/upi|card/i, 'card'],
+  [/pool/i, 'pool'], [/river|backwater|lake/i, 'waves'], [/sunset|viewpoint/i, 'sunset'], [/forest view/i, 'tree'], [/treehouse/i, 'house'],
+  [/balcony|sit-?out/i, 'chair'], [/hammock/i, 'bed'], [/garden|lawn/i, 'flower'], [/plantation|farm/i, 'wheat'], [/campfire/i, 'fire'],
+  [/bird/i, 'bird'], [/naturalist|jungle|trek|trail|walk/i, 'walk'], [/raft|kayak|river crossing/i, 'boat'], [/zip/i, 'mountain'],
+  [/life jacket|guide/i, 'buoy'], [/indoor games|common room/i, 'dice'], [/adventure/i, 'target'], [/kids|family/i, 'family'],
+  [/parking/i, 'parking'], [/pet/i, 'paw'], [/bike/i, 'bike'], [/budget/i, 'wallet'], [/laundry/i, 'laundry'], [/reception/i, 'bell'],
+  [/cctv/i, 'camera'], [/doctor/i, 'medical'], [/first aid/i, 'bandage'],
 ];
 export function amenityIcon(a: string): string {
-  return ICONS.find(([re]) => re.test(a))?.[1] ?? '✓';
+  return ICONS.find(([re]) => re.test(a))?.[1] ?? 'check';
 }
 
 // "What this place offers": every amenity lands in one group (first match wins; the rest go to "Services & safety").
@@ -53,13 +53,13 @@ export function groupOffers(amenities: string[]): { title: string; items: string
 
 /** Icon for a room fact like "1 king bed", "240 sq ft", "Attached bathroom". */
 export function roomFactIcon(f: string): string {
-  if (/bed/i.test(f)) return '🛏';
-  if (/sq ?ft|m²/i.test(f)) return '📐';
-  if (/bath|washroom|toilet/i.test(f)) return '🚿';
-  if (/balcony|sit-?out|deck/i.test(f)) return '🪑';
-  if (/\bac\b|air/i.test(f)) return '❄';
-  if (/view/i.test(f)) return '🌄';
-  return '•';
+  if (/bed/i.test(f)) return 'bed';
+  if (/sq ?ft|m²/i.test(f)) return 'ruler';
+  if (/bath|washroom|toilet/i.test(f)) return 'shower';
+  if (/balcony|sit-?out|deck/i.test(f)) return 'chair';
+  if (/\bac\b|air/i.test(f)) return 'snow';
+  if (/view/i.test(f)) return 'sunrise';
+  return 'dot';
 }
 
 /** True when the resort's tags cover every chosen filter. */

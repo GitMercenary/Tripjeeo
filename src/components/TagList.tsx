@@ -1,4 +1,5 @@
 import { amenityIcon, groupOffers } from '@/lib/stayTags';
+import { Ico } from '@/components/Ico';
 
 /** "What this place offers": every amenity, grouped (Food & drink, In your room, …), each with an icon. */
 export function TagList({ tags }: { tags: string[] }) {
@@ -9,7 +10,7 @@ export function TagList({ tags }: { tags: string[] }) {
           <h3>{g.title}</h3>
           <ul>
             {g.items.map((t) => (
-              <li key={t}><span className="am-icon" aria-hidden="true">{amenityIcon(t)}</span>{t}</li>
+              <li key={t}><span className="am-icon" aria-hidden="true"><Ico name={amenityIcon(t)} /></span>{t}</li>
             ))}
           </ul>
         </section>

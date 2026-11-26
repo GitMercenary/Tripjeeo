@@ -1,0 +1,73 @@
+// Crisp line icons for the resort page (amenities, room facts, check-in times). One 24x24 grid, 1.7 stroke, round ends,
+// colour from the text (currentColor), so they stay sharp at any size, unlike emoji. Names are used by stayTags.ts.
+const P: Record<string, React.ReactNode> = {
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  dot: <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  cup: <><path d="M5 9h11v5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14V9z" /><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 4.5c0 1 .8 1.2.8 2M12 4.5c0 1 .8 1.2.8 2" /></>,
+  egg: <><path d="M12 4c3.3 0 6 4.6 6 8.6A6 6 0 0 1 12 19a6 6 0 0 1-6-6.4C6 8.6 8.7 4 12 4z" /><circle cx="12" cy="13" r="2.2" /></>,
+  grill: <><path d="M4 11h16a8 8 0 0 1-16 0z" /><path d="M8 20l1.5-3M16 20l-1.5-3M9 6c0 1 1 1 1 2M13 5c0 1 1 1 1 3" /></>,
+  leaf: <><path d="M5 19c0-8 5-13 14-13 0 9-5 14-13 14" /><path d="M5 19c3-5 6-7 9-8" /></>,
+  utensils: <><path d="M7 4v6a2 2 0 0 0 2 2v8M11 4v6a2 2 0 0 1-2 2M7 4v4M11 4v4" /><path d="M17 20V4c-2 1.5-3 4-3 7h3" /></>,
+  tv: <><rect x="3.5" y="6" width="17" height="11" rx="2" /><path d="M9 20h6M12 17v3" /></>,
+  snow: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />,
+  drop: <path d="M12 3.5c3.5 4 5.5 6.8 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.7 2-5.5 5.5-9.5z" />,
+  shower: <><path d="M6 20v-9a5 5 0 0 1 10 0M4 11h14" /><path d="M8 15v1.5M12 15v1.5M16 15v1.5M10 18.5V20M14 18.5V20" /></>,
+  fan: <><circle cx="12" cy="12" r="1.6" /><path d="M12 10.4C12 6 14 4 16 4.5c1.5 1 .5 4-2.4 6M13.6 12.6C18 12.6 20 14.6 19.5 16.5c-1 1.5-4 .5-6-2.4M10.4 12.6C8.5 15.5 5.5 16 4.5 14.5 4 12.5 6 10.5 10.4 12" /></>,
+  fridge: <><rect x="6" y="3.5" width="12" height="17" rx="2" /><path d="M6 10.5h12M9 7v1.5M9 13v3" /></>,
+  door: <><path d="M6 20V5.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V20M4 20h16" /><circle cx="14.5" cy="12.5" r=".8" fill="currentColor" stroke="none" /></>,
+  wind: <path d="M3.5 9h11a2.5 2.5 0 1 0-2.5-2.5M3.5 13h15a2.5 2.5 0 1 1-2.5 2.5M3.5 17h7" />,
+  shirt: <path d="M8.5 4L4 7l2 3.5 2-1V20h8V9.5l2 1L20 7l-4.5-3a3.6 3.6 0 0 1-7 0z" />,
+  phone: <path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7L16 13l4 1.5v3a2 2 0 0 1-2.2 2A14.5 14.5 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z" />,
+  plug: <><path d="M9 4v4M15 4v4M7 8h10v3a5 5 0 0 1-10 0V8z" /><path d="M12 16v4" /></>,
+  bulb: <><path d="M9 17.5h6M10 20.5h4" /><path d="M12 3.5a6 6 0 0 0-3.5 10.8c.7.6 1 1.2 1 2.2h5c0-1 .3-1.6 1-2.2A6 6 0 0 0 12 3.5z" /></>,
+  soap: <><rect x="8" y="9" width="8" height="11" rx="2" /><path d="M10 9V6h4v3M12 6V4h3" /></>,
+  bug: <><ellipse cx="12" cy="13.5" rx="4" ry="5.5" /><path d="M12 8V6M9 5l1.5 1.5M15 5l-1.5 1.5M8 12H4.5M16 12h3.5M8.5 16l-3 1.5M15.5 16l3 1.5M8 9l-2.5-1.5M16 9l2.5-1.5" /></>,
+  wifi: <><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.7 7.7 0 0 1 11 0M9.4 16a3.6 3.6 0 0 1 5.2 0" /><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none" /></>,
+  lock: <><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></>,
+  broom: <><path d="M14 4l-4.5 8" /><path d="M7 12.5h7l3 7.5H4z" /><path d="M8 16l-.8 3M11 16l-.5 3" /></>,
+  nosmoke: <><circle cx="12" cy="12" r="8.5" /><path d="M5.8 18.2l12.4-12.4M8 13.5h6" /></>,
+  fire: <><path d="M12 3c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 1.8 1.7 2C10.5 8 11 5.5 12 3z" /></>,
+  bag: <><rect x="5" y="8" width="14" height="12" rx="2" /><path d="M9 8V6a3 3 0 0 1 6 0v2M5 13h14" /></>,
+  card: <><rect x="3.5" y="6" width="17" height="12" rx="2" /><path d="M3.5 10.5h17M7 15h3" /></>,
+  waves: <path d="M3 9c2 0 2-1.5 4.5-1.5S10 9 12 9s2.500-1.500 4.500-1.500S19 9 21 9M3 13.500c2 0 2-1.500 4.500-1.500S10 13.500 12 13.500s2.500-1.500 4.500-1.500 2.500 1.500 4.500 1.500M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2.500-1.500 4.500-1.500S19 18 21 18" />,
+  sunset: <><path d="M3.5 18h17M6.5 14.500a5.500 5.500 0 0 1 11 0" /><path d="M12 4.500V7M5.500 8l1.800 1.800M18.500 8l-1.800 1.800" /></>,
+  tree: <><path d="M12 20v-5M12 3.500l5 6.500h-3l4 5H6l4-5H7z" /></>,
+  house: <><path d="M4 11l8-6.500L20 11M6 9.500V19h12V9.500" /><path d="M10 19v-5h4v5" /></>,
+  chair: <><path d="M7 4h10v7H7zM5.500 11h13v3h-13zM7.500 14l-1 6M16.500 14l1 6" /></>,
+  bed: <><path d="M3.500 19V6M3.500 15h17v4M20.500 15v-3a3 3 0 0 0-3-3H11v6" /><circle cx="7" cy="11.500" r="1.800" /></>,
+  flower: <><circle cx="12" cy="12" r="2" /><path d="M12 10V5.500a2.200 2.200 0 1 1 0 0M12 14v4.500M10 12H5.500M14 12h4.500" /></>,
+  wheat: <><path d="M12 21V8M12 8c-3 0-4-2-4-4 3 0 4 2 4 4zM12 8c3 0 4-2 4-4-3 0-4 2-4 4zM12 14c-3 0-4-2-4-4 3 0 4 2 4 4zM12 14c3 0 4-2 4-4-3 0-4 2-4 4z" /></>,
+  bird: <><path d="M4 15c3 0 4.500-2 6-5l-1-3.500 3.500 1.500c2.500-1 5 0 6 2.500-1.500 1-2.500 1-3.500 1C14 15 11 18 4 15zM17 9.500h.01" /></>,
+  walk: <><circle cx="13.500" cy="5" r="1.800" /><path d="M10 20l2-6-2.500-2.500L11 8l3.500.5 2 3M12 14l3 2v4M9.500 11.500L7 13" /></>,
+  boat: <><path d="M3.500 14h17l-2.500 5h-12z" /><path d="M12 14V4l5 7" /></>,
+  mountain: <path d="M3 19l6-11 4 6 2.500-3.500L21 19zM9 8l1.500 2.500" />,
+  buoy: <><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="3.500" /><path d="M6 6l3.500 3.500M18 6l-3.500 3.500M6 18l3.500-3.500M18 18l-3.500-3.500" /></>,
+  dice: <><rect x="4.500" y="4.500" width="15" height="15" rx="3" /><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></>,
+  target: <><circle cx="12" cy="12" r="8.500" /><circle cx="12" cy="12" r="4.500" /><circle cx="12" cy="12" r=".8" fill="currentColor" /></>,
+  family: <><circle cx="8" cy="7.500" r="2.500" /><circle cx="16.500" cy="9" r="2" /><path d="M3.500 19v-1.500a4.500 4.500 0 0 1 9 0V19M14 19v-1a3.500 3.500 0 0 1 6.500-1.800" /></>,
+  parking: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M10 16.500V8h3a2.500 2.500 0 0 1 0 5h-3" /></>,
+  paw: <><circle cx="7" cy="10" r="1.700" /><circle cx="11" cy="6.500" r="1.700" /><circle cx="15.500" cy="7" r="1.700" /><circle cx="18" cy="11.500" r="1.700" /><path d="M8 17c0-3 2.500-5 4.500-5s4.500 2 4.500 5c0 2-2 2.500-4.500 2.500S8 19 8 17z" /></>,
+  bike: <><circle cx="6" cy="16" r="3.500" /><circle cx="18" cy="16" r="3.500" /><path d="M6 16l4-8h4l4 8M10 8h-2.500M13 12H8" /></>,
+  wallet: <><path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H18v13H6.500A2.500 2.500 0 0 1 4 16.500z" /><path d="M18 10h2v5h-2a2.500 2.500 0 0 1 0-5z" /></>,
+  laundry: <><rect x="5" y="3.500" width="14" height="17" rx="2.500" /><circle cx="12" cy="13.500" r="4" /><path d="M8 7h.01M11 7h.01" /></>,
+  bell: <><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 8V6M10 6h4" /></>,
+  camera: <><path d="M4 8.500h3l1.500-2.500h7L17 8.500h3v10H4z" /><circle cx="12" cy="13.500" r="3.200" /></>,
+  medical: <><rect x="4" y="4" width="16" height="16" rx="3.500" /><path d="M12 8v8M8 12h8" /></>,
+  bandage: <><rect x="3.500" y="9" width="17" height="6" rx="3" transform="rotate(-35 12 12)" /><path d="M10.500 10.500h.01M13.500 13.500h.01" /></>,
+  ruler: <><path d="M4 16L16 4l4 4L8 20z" /><path d="M7 13l2 2M10 10l1.500 1.500M13 7l2 2" /></>,
+  sunrise: <><path d="M3.500 18h17M6.500 14.500a5.500 5.500 0 0 1 11 0M12 4v3M10.500 5.500L12 4l1.500 1.500" /></>,
+  pool: <><path d="M8 13V6a2 2 0 0 1 4 0M14 13V6a2 2 0 0 1 4 0M8 9.500h6" /><path d="M3 17c2 0 2-1.500 4.500-1.500S10 17 12 17s2.500-1.500 4.500-1.500S19 17 21 17" /></>,
+  wardrobe: <><rect x="5" y="3.500" width="14" height="17" rx="2" /><path d="M12 3.500v17M9.500 12h.01M14.500 12h.01" /></>,
+  hammock: <><path d="M3 7v10M21 7v10M3 11c3 5 15 5 18 0" /></>,
+};
+
+export type IcoName = keyof typeof P;
+
+export function Ico({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {P[name] ?? P.check}
+    </svg>
+  );
+}

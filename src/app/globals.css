@@ -485,8 +485,6 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
 /* Resort page: location line, times, about, and "What this place offers" grouped with icons. */
 .stay-title h1{margin-bottom:2px}
 .stay-title{margin-top:14px}
-.stay-loc{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:var(--primary)}
-.stay-loc svg{flex:none;color:var(--accent)}
 .stay-times{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0}
 .stay-about{font-size:16px;line-height:1.65;max-width:68ch;margin:0}
 .offers{display:grid;gap:18px}
@@ -926,3 +924,33 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
   filter:drop-shadow(0 0 6px rgb(255 214 120 / 1));animation:price-spark 3.2s linear infinite}
 @keyframes price-spark{to{--spark:360deg}}
 @media (prefers-reduced-motion:reduce){.hero-price::before{animation:none}}
+
+/* Resort page "Save" button: a pill with the heart and the word side by side (the round 40px rule above had squeezed it). */
+.wish.wish-big{flex:none;width:auto;height:auto;min-width:104px;min-height:44px;padding:0 18px;gap:8px;border:1px solid var(--line);border-radius:999px;background:#fff;box-shadow:none;
+  white-space:nowrap;transition:transform 160ms ease-out,border-color 160ms ease-out,color 160ms ease-out,background-color 160ms ease-out}
+.wish.wish-big svg{width:20px;height:20px;flex:none}
+.wish.wish-big.on{color:#e0384b;border-color:#f3b9c0;background:#fff5f6}
+.wish.wish-big:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.wish.wish-big:hover{transform:none;border-color:#e0384b;color:#e0384b}}
+.stay-title{align-items:flex-start}
+.stay-title .wish-big{margin-top:2px}
+
+/* Resort page icons: crisp line icons (Ico) in the brand green, instead of emoji. */
+.ico{flex:none;display:block}
+.am-icon{color:var(--primary);background:var(--surface)}
+.am-icon .ico{width:19px;height:19px}
+.stay-times span{display:inline-flex;align-items:center;gap:6px}
+.stay-times .ico{color:var(--primary)}
+.room-desc li{display:flex;align-items:center;gap:8px}
+.room-desc li .ico{color:var(--primary)}
+.room-facts span{display:inline-flex;align-items:center;gap:6px}
+.room-facts .ico{color:var(--primary)}
+
+/* "More stays" on the resort page: the hovered card pops up a little, like on the home page. */
+@media (hover:hover) and (pointer:fine){
+  .more-stays .stay-wrap:hover{z-index:3}
+  .more-stays .stay-wrap>.stay:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 38px -14px rgb(20 50 30 / .35)}
+}
+@media (prefers-reduced-motion:reduce){.more-stays .stay-wrap>.stay:hover{transform:none}}
+.am-icon{width:40px;height:40px;border-radius:12px}
+.am-icon .ico{width:23px;height:23px;stroke-width:1.6}
