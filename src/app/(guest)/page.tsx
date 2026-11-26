@@ -4,6 +4,7 @@ import { heroFromPrice, searchStays } from '@/lib/catalog';
 import { formatPaise } from '@/lib/money';
 import { SearchAnyway } from '@/components/SearchAnyway';
 import { HeroSearchDock } from '@/components/HeroSearchDock';
+import { AreaStrip } from '@/components/AreaStrip';
 import { StayCard } from '@/components/StayCard';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
@@ -178,17 +179,9 @@ export default async function Home({ searchParams }: Props) {
         <section id="areas" className="areas" aria-labelledby="areas-h">
           <div className="areas-head">
             <h2 id="areas-h">Explore by area</h2>
-            <span className="swipe-hint small mute" aria-hidden="true">Swipe for more →</span>
+            <span className="swipe-hint small mute" aria-hidden="true">Drag to explore →</span>
           </div>
-          <div className="area-row">
-            {areaTiles.map((t) => (
-              <Link key={t.name} href={t.href} scroll={false} className={`area-tile${t.on ? ' on' : ''}`} aria-current={t.on ? 'true' : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {t.photo ? <img src={t.photo} alt="" loading="lazy" /> : <span className="area-ph" />}
-                <span className="area-txt"><strong>{t.name}</strong><span>{t.count} {t.count === 1 ? 'stay' : 'stays'}</span></span>
-              </Link>
-            ))}
-          </div>
+          <AreaStrip tiles={areaTiles} />
         </section>
       )}
 
