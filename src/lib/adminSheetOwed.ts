@@ -8,7 +8,7 @@ import { dbMode, localQuery } from '@/lib/db';
  * Read with the owner's login (RLS: owner only). "Waiting" = not tried yet or being written right now.
  */
 export type OwedRow = {
-  id: string; kind: 'book' | 'cancel'; status: 'pending' | 'working' | 'failed'; tries: number; last_error: string | null; created_at: string;
+  id: string; kind: 'book' | 'cancel' | 'edit'; status: 'pending' | 'working' | 'failed'; tries: number; last_error: string | null; created_at: string;
   code: string; hotel: string; guest: string; check_in: string; check_out: string;
 };
 

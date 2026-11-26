@@ -49,7 +49,7 @@ export function SheetOwed({ rows, keySet, error, more }: { rows: OwedRow[]; keyS
           <li key={r.id}>
             <div>
               <strong>{r.hotel}</strong> · {r.code} · {r.guest} · {day(r.check_in)} → {day(r.check_out)}
-              {' '}<span className={`tag ${r.kind === 'cancel' ? 'tag-no' : 'tag-ok'}`}>{r.kind === 'cancel' ? 'Cancellation to clear' : 'New booking to write'}</span>
+              {' '}<span className={`tag ${r.kind === 'cancel' ? 'tag-no' : 'tag-ok'}`}>{r.kind === 'cancel' ? 'Cancellation to clear' : r.kind === 'edit' ? 'Guest details to update' : 'New booking to write'}</span>
             </div>
             {r.status === 'failed'
               ? <div className="small owed-why">Problem: {r.last_error ?? 'unknown'} · tried {r.tries} time{r.tries === 1 ? '' : 's'} since {since(r.created_at)}{r.tries >= 20 ? ' · stopped trying, fix the problem and press Try again now' : ''}</div>

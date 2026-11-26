@@ -20,7 +20,7 @@ export type AdminBooking = {
   check_in: string; check_out: string; adults: number; children: number;
   total_paise: number; paid_paise: number; paid_at: string | null; created_at: string; needs_attention: string | null;
   arrival_window: string | null; notes: string | null; cancel_request_reason: string | null;
-  hotel: string; guest: string; phone: string;
+  hotel: string; guest: string; phone: string; email: string | null; capacity: number;
   rooms: { name: string; rooms: number }[];
   refunds: { id: string; kind: string; amount_paise: number; status: string; razorpay_payment_id: string | null }[];
 };
@@ -58,7 +58,7 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
     const db = await createUserClient();
     let q = db.from('bookings').select(
       'id, code, status, source, check_in, check_out, adults, children, total_paise, paid_paise, paid_at, created_at, needs_attention, arrival_window, notes, cancel_request_reason,'
-      + ' hotels(name), guests(full_name, phone), booking_items(rooms, room_types(name)), refunds(id, kind, amount_paise, status, razorpay_payment_id)');
+      + ' hotels(name), guests(full_name, phone, email), booking_items(rooms, room_types(name, max_guests)), refunds(id, kind, amount_paise, status, razorpay_payment_id)');
     if (f.hotel) q = q.eq('hotel_id', f.hotel);
     if (f.status) q = q.eq('status', f.status);
     if (f.to) q = q.lte('check_in', f.to);
@@ -69,12 +69,13 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
     const { data, error } = await q.order('created_at', { ascending: false }).limit(LIMIT + 1);
     if (error) return { rows: [], more: false, error: 'Could not load the bookings. Try again.' };
     type Raw = Record<string, unknown> & {
-      hotels: { name: string } | null; guests: { full_name: string; phone: string } | null;
-      booking_items: { rooms: number; room_types: { name: string } | null }[]; refunds: AdminBooking['refunds'];
+      hotels: { name: string } | null; guests: { full_name: string; phone: string; email: string | null } | null;
+      booking_items: { rooms: number; room_types: { name: string; max_guests: number } | null }[]; refunds: AdminBooking['refunds'];
     };
     const rows = (data as unknown as Raw[]).map(({ hotels, guests, booking_items, refunds, ...b }) => ({
       ...(b as unknown as AdminBooking),
-      hotel: hotels?.name ?? '', guest: guests?.full_name ?? '', phone: guests?.phone ?? '',
+      hotel: hotels?.name ?? '', guest: guests?.full_name ?? '', phone: guests?.phone ?? '', email: guests?.email ?? null,
+      capacity: (booking_items ?? []).reduce((n, i) => n + i.rooms * (i.room_types?.max_guests ?? 0), 0),
       rooms: (booking_items ?? []).map((i) => ({ name: i.room_types?.name ?? '', rooms: i.rooms })),
       refunds: refunds ?? [],
     }));
@@ -84,7 +85,8 @@ export async function listBookings(f: QueryFilter): Promise<{ rows: AdminBooking
 
   const rows = await localQuery<AdminBooking>(
     `select b.id, b.code, b.status, b.source, b.check_in::text, b.check_out::text, b.adults, b.children, b.total_paise, b.paid_paise,
-            b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, b.cancel_request_reason, h.name as hotel, g.full_name as guest, g.phone,
+            b.paid_at, b.created_at, b.needs_attention, b.arrival_window, b.notes, b.cancel_request_reason, h.name as hotel, g.full_name as guest, g.phone, g.email,
+            coalesce((select sum(i.rooms * rt.max_guests) from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), 0)::int as capacity,
             coalesce((select json_agg(json_build_object('name', rt.name, 'rooms', i.rooms) order by rt.name)
                         from public.booking_items i join public.room_types rt on rt.id = i.room_type_id where i.booking_id = b.id), '[]') as rooms,
             coalesce((select json_agg(json_build_object('id', r.id, 'kind', r.kind, 'amount_paise', r.amount_paise, 'status', r.status, 'razorpay_payment_id', r.razorpay_payment_id) order by r.created_at)
@@ -110,4 +112,16 @@ export async function listDay(date: string) {
     listBookings({ leaveOn: date, statuses: ['confirmed', 'checked_in', 'completed', 'cancel_requested'] }),
   ]);
   return { arriving: arriving.rows, leaving: leaving.rows, error: arriving.error ?? leaving.error };
+}
+/** The hotel box can hold a typed name (or an old link's id). Exact name first, then a name that contains what was typed
+ *  (only if that is one hotel). `unknown` = something was typed but no hotel matches, so the page can say so. */
+export function resolveHotel(raw: string | string[] | undefined, hotels: { id: string; name: string }[]): { id?: string; typed: string; unknown: boolean } {
+  const typed = (typeof raw === 'string' ? raw : '').trim();
+  if (!typed) return { typed: '', unknown: false };
+  const t = typed.toLowerCase();
+  if (isUuid(typed)) { const h = hotels.find((x) => x.id === typed); return { id: h?.id, typed: h?.name ?? '', unknown: !h }; }
+  const exact = hotels.find((h) => h.name.toLowerCase() === t);
+  if (exact) return { id: exact.id, typed: exact.name, unknown: false };
+  const part = hotels.filter((h) => h.name.toLowerCase().includes(t));
+  return part.length === 1 ? { id: part[0].id, typed: part[0].name, unknown: false } : { typed, unknown: true };
 }

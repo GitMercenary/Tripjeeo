@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planBooking, planCancel, stayMonths, tabMonth, type GridTab } from '../../src/lib/grid.ts';
-import { writeBooking, writeCancel, type Job, type SheetApi } from '../../src/lib/sheetJobs.ts';
+import { onlineText, planBooking, planCancel, stayMonths, tabMonth, type GridTab } from '../../src/lib/grid.ts';
+import { writeBooking, writeCancel, writeEdit, type Job, type SheetApi } from '../../src/lib/sheetJobs.ts';
 
 // A tiny in-memory Google sheet.
 function fake(tabs: Record<string, unknown[][]>) {
@@ -26,7 +26,7 @@ function fake(tabs: Record<string, unknown[][]>) {
         if (q.deleteDimension) tabs[tabOf(q.deleteDimension.range.sheetId)].splice(q.deleteDimension.range.startIndex, 1);
       }
     },
-    cellRef: ref, planBooking, planCancel, stayMonths, tabMonth,
+    cellRef: ref, planBooking, planCancel, onlineText, stayMonths, tabMonth,
   };
   return { api, tabs };
 }
@@ -75,4 +75,20 @@ test('a box taken by someone else right after the write is planned again', async
   const mine = f.tabs['December 2026'].flatMap((r) => r.slice(1)).filter((v) => String(v).startsWith('ONLINE'));
   assert.equal(mine.length, 2, 'both nights written');
   assert.equal(f.tabs['December 2026'][1][1], 'Walk-in');
+});
+
+test('editing the guest rewrites the boxes and the Bookings line, and a booking not in the sheet is left alone', async () => {
+  const f = fake(dec());
+  await writeBooking(f.api, job());
+  await writeEdit(f.api, job({ kind: 'edit', guest_name: 'New Name', guests: 3, phone: '+919876543210' }));
+  const boxes = f.tabs['December 2026'].flatMap((r) => r.slice(1)).filter((v) => String(v).startsWith('ONLINE'));
+  assert.equal(boxes.length, 2);
+  assert.ok(boxes.every((v) => v === 'ONLINE · TEST-0001 · New Name · 3 guests'));
+  assert.deepEqual([f.tabs.Bookings[1][7], f.tabs.Bookings[1][8], f.tabs.Bookings[1][9]], ['New Name', '3', '+919876543210']);
+  await writeEdit(f.api, job({ kind: 'edit', guest_name: 'New Name', guests: 3, phone: '+919876543210' })); // twice: same result
+  assert.equal(f.tabs.Bookings.length, 2);
+  const g = fake(dec());
+  await writeEdit(g.api, job({ kind: 'edit' }));
+  assert.equal(g.tabs.Bookings, undefined);
+  assert.equal(g.tabs['December 2026'][1][1], '');
 });

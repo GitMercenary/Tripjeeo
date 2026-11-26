@@ -14,8 +14,8 @@ export type GridRow = { hotelId: string; hotel: string; hotelStatus: string; roo
 
 type RoomType = { id: string; name: string; hotel_id: string; hotel: string; status: string };
 
-export async function availabilityGrid(from: string, hotel?: string): Promise<{ rows: GridRow[]; error: string | null }> {
-  const to = new Date(Date.parse(`${from}T00:00:00Z`) + DAYS * 864e5).toISOString().slice(0, 10);
+export async function availabilityGrid(from: string, hotel?: string, days: number = DAYS): Promise<{ rows: GridRow[]; error: string | null }> {
+  const to = new Date(Date.parse(`${from}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 
   if (isSupabaseConfigured()) {
     const db = await createUserClient();

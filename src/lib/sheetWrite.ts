@@ -2,8 +2,8 @@ import 'server-only';
 import { rpc } from '@/lib/db';
 import { env } from '@/lib/env';
 import { appendRows, cellRef, clearCells, GoogleError, parseKey, readTabs, tabInfo, updateSheet, writeCells, type GoogleKey } from '@/lib/google';
-import { planBooking, planCancel, stayMonths, tabMonth } from '@/lib/grid';
-import { SheetProblem, writeBooking, writeCancel, type Job, type SheetApi } from '@/lib/sheetJobs';
+import { onlineText, planBooking, planCancel, stayMonths, tabMonth } from '@/lib/grid';
+import { SheetProblem, writeBooking, writeCancel, writeEdit, type Job, type SheetApi } from '@/lib/sheetJobs';
 
 /**
  * Online bookings → the hotel's own availability sheet (to-do list: table sheet_writes, filled by a database trigger).
@@ -20,7 +20,7 @@ const apiFor = (key: GoogleKey): SheetApi => ({
   clearCells: (id, refs) => clearCells(id, refs, key),
   appendRows: (id, tab, rows) => appendRows(id, tab, rows, key),
   updateSheet: (id, reqs) => updateSheet(id, reqs, key),
-  cellRef, planBooking, planCancel, stayMonths, tabMonth,
+  cellRef, planBooking, planCancel, onlineText, stayMonths, tabMonth,
 });
 
 export type WriteResult = { done: number; failed: string[]; waiting: boolean };
@@ -36,7 +36,7 @@ async function run(limit: number): Promise<WriteResult> {
   const api = apiFor(key);
   for (const job of jobs.data ?? []) {
     try {
-      if (job.sheet) await (job.kind === 'book' ? writeBooking(api, job) : writeCancel(api, job)); // link removed since: nothing to write
+      if (job.sheet) await (job.kind === 'book' ? writeBooking(api, job) : job.kind === 'edit' ? writeEdit(api, job) : writeCancel(api, job)); // link removed since: nothing to write
       await rpc('sheet_job_done', { p_id: job.id, p_ok: true, p_error: null, p_claim: job.claimed ?? null });
       out.done++;
     } catch (e) {

@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { isOwner } from '@/lib/adminAuth';
-import { cleanFilter, listBookings, listHotels, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
+import { cleanFilter, listBookings, listHotels, resolveHotel, LIMIT, STATUSES, type AdminBooking } from '@/lib/adminBookings';
 import { formatPaise } from '@/lib/money';
 import { CancelBooking } from './CancelBooking';
+import { EditGuest } from './EditGuest';
+import { HotelInput } from '../HotelInput';
 import { ManualRefund, SendRefund } from './SendRefund';
 import { paymentsMode, type PaymentsMode } from '@/lib/payments';
 import { canSendRefund } from '@/lib/refundPlan';
@@ -24,6 +26,7 @@ const STATUS_TAG: Record<string, string> = {
 };
 
 // Stays that are over (stayed, no show) or already cancelled have no Cancel button.
+const EDITABLE = new Set(['confirmed', 'checked_in', 'cancel_requested']);
 const CANCELLABLE = new Set(['pending_payment', 'confirmed', 'checked_in', 'cancel_requested']);
 
 const day =(d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -60,9 +63,13 @@ function Paid({ b, mode }: { b: AdminBooking; mode: PaymentsMode }) {
 
 export default async function Bookings({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!(await isOwner())) redirect('/admin/login?why=no-access');
-  const f = cleanFilter(await searchParams);
-  const [hotels, list] = await Promise.all([listHotels(), listBookings(f)]);
-  const filtered = !!(f.hotel || f.from || f.to || f.status);
+  const sp = await searchParams;
+  const f = cleanFilter({ ...sp, hotel: undefined });
+  const hotels = await listHotels();
+  const h = resolveHotel(sp.hotel, hotels);
+  if (h.id) f.hotel = h.id;
+  const list = h.unknown ? { rows: [], more: false, error: null } : await listBookings(f);
+  const filtered = !!(h.typed || f.from || f.to || f.status);
   const mode = paymentsMode();
 
   return (
@@ -72,10 +79,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
 
       <form className="card admin-filters" method="get">
         <label>Hotel
-          <select name="hotel" defaultValue={f.hotel ?? ''}>
-            <option value="">All hotels</option>
-            {hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </select>
+          <HotelInput hotels={hotels} defaultValue={h.typed} />
         </label>
         <label>Staying from<input type="date" name="from" defaultValue={f.from ?? ''} /></label>
         <label>to<input type="date" name="to" defaultValue={f.to ?? ''} /></label>
@@ -92,7 +96,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       </form>
 
       {list.error && <div className="card"><strong>{list.error}</strong></div>}
-      {!list.error && !list.rows.length && <div className="card mute">{filtered ? 'No bookings match these filters.' : 'No bookings yet.'}</div>}
+      {!list.error && !list.rows.length && <div className="card mute">{h.unknown ? `No hotel is called “${h.typed}”. Pick one from the list.` : filtered ? 'No bookings match these filters.' : 'No bookings yet.'}</div>}
 
       {list.rows.length > 0 && (
         <>
@@ -102,7 +106,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Booking</th><th>Guest</th><th>Hotel and rooms</th><th>Stay</th><th>Payment</th><th className="admin-act">Action</th></tr>
+                <tr><th>Booking</th><th>Guest</th><th>Hotel and rooms</th><th>Stay</th><th>Payment</th><th className="admin-act">Cancel</th><th className="admin-act">Edit</th></tr>
               </thead>
               <tbody>
                 {list.rows.map((b) => (
@@ -126,7 +130,13 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                     <td>{b.hotel}<div className="small mute">{b.rooms.map((r) => `${r.rooms} × ${r.name}`).join(', ')}</div></td>
                     <td className="nowrap">{day(b.check_in)} → {day(b.check_out)}<div className="small mute">{nights(b.check_in, b.check_out)} night{nights(b.check_in, b.check_out) === 1 ? '' : 's'} · {b.adults + b.children} guest{b.adults + b.children === 1 ? '' : 's'}</div></td>
                     <td className="nowrap">{formatPaise(b.total_paise)}<div><Paid b={b} mode={mode} /></div></td>
-                    <td className="admin-act">{CANCELLABLE.has(b.status) ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={owed(b)} guestReason={b.status === 'cancel_requested' ? b.cancel_request_reason : null} /> : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
+                    <td className="admin-act">{CANCELLABLE.has(b.status)
+                      ? <CancelBooking bookingId={b.id} code={b.code} paidPaise={owed(b)} guestReason={b.status === 'cancel_requested' ? b.cancel_request_reason : null} />
+                      : <span className="small mute" title="Cancelled, stayed or no-show">—</span>}</td>
+                    <td className="admin-act">{EDITABLE.has(b.status)
+                      ? <EditGuest bookingId={b.id} code={b.code} maxGuests={b.capacity}
+                          guest={{ fullName: b.guest, phone: b.phone, email: b.email ?? '', adults: b.adults, children: b.children, arrivalWindow: b.arrival_window, notes: b.notes }} />
+                      : <span className="small mute" title="Only active bookings can be edited">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

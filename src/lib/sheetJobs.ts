@@ -4,7 +4,7 @@
 import type { BoxWrite, GridRoom, GridTab, OnlineBooking } from '@/lib/grid';
 
 export type Job = {
-  id: string; kind: 'book' | 'cancel'; tries: number; claimed?: string; sheet: string | null; hotel: string;
+  id: string; kind: 'book' | 'cancel' | 'edit'; tries: number; claimed?: string; sheet: string | null; hotel: string;
   code: string; check_in: string; check_out: string; guests: number; guest_name: string; phone: string;
   paid_paise: number; booked_on: string; cancelled_on: string | null; reason: string | null; refund_paise: number | null;
   rooms: { name: string; rooms: number }[]; hotel_rooms: GridRoom[];
@@ -22,6 +22,7 @@ export type SheetApi = {
   cellRef(tab: string, row: number, col: number): string;
   planBooking(tabs: GridTab[], rooms: GridRoom[], b: OnlineBooking): { writes: BoxWrite[]; problems: string[] };
   planCancel(tabs: GridTab[], code: string): Omit<BoxWrite, 'value'>[];
+  onlineText(b: OnlineBooking): string;
   stayMonths(from: string, to: string): string[];
   tabMonth(name: string): { year: number; month: number } | null;
 };
@@ -114,6 +115,30 @@ export async function writeBooking(api: SheetApi, job: Job) {
       nights(job.check_in, job.check_out), text(job.guest_name), job.guests, text(job.phone), i === 0 ? rupees(job.paid_paise) : '', job.booked_on]));
   }
   if (problems.length) throw new SheetProblem(problems.join('; '));
+}
+
+/** Guest details changed: rewrite the booking's boxes in the month tabs and its lines in "Bookings". Nothing is added or
+ *  moved; a booking that is not in the sheet (never written, or cancelled meanwhile) is left alone. Safe to run twice. */
+export async function writeEdit(api: SheetApi, job: Job) {
+  const id = job.sheet!;
+  const info = await api.tabInfo(id);
+  const { months } = pick(api, info, job, []);
+  const tabs = months.length ? await api.readTabs(id, months) : [];
+  const value = api.onlineText({ code: job.code, guest: job.guest_name, guests: job.guests, check_in: job.check_in, check_out: job.check_out, rooms: job.rooms });
+  const boxes = api.planCancel(tabs, job.code);
+  const cells = boxes.map((c) => ({ ref: api.cellRef(c.tab, c.row, c.col), value }));
+
+  const bookTab = named(info, BOOKINGS);
+  if (bookTab) {
+    const rows = (await api.readTabs(id, [bookTab.name]))[0]?.cells ?? [];
+    const at = BOOK_HEAD.indexOf('Guest name');
+    rows.forEach((r, i) => {
+      if (!same(r?.[0], job.code)) return;
+      cells.push({ ref: api.cellRef(bookTab.name, i, at), value: job.guest_name }, { ref: api.cellRef(bookTab.name, i, at + 1), value: String(job.guests) },
+        { ref: api.cellRef(bookTab.name, i, at + 2), value: job.phone });
+    });
+  }
+  if (cells.length) await api.writeCells(id, cells);
 }
 
 export async function writeCancel(api: SheetApi, job: Job) {
