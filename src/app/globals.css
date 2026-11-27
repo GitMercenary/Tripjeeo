@@ -1074,7 +1074,7 @@ a.status-pill:hover{filter:brightness(.97)}
 .admin-act .row-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
 /* Sidebar: a divider line after the nav buttons, and less space to the left of them (desktop only). */
 @media (min-width:960px){
-  .adm-body{grid-template-columns:216px minmax(0,1fr);gap:0;padding-left:20px}
+  .adm-body{grid-template-columns:216px minmax(0,1fr);gap:0;padding-left:20px;padding-top:12px}
   .adm-nav{padding-right:12px;border-right:1px solid var(--line);min-height:calc(100vh - 96px)}
   .adm-nav a{padding:0 10px 0 12px}
   .adm-main{padding-left:24px}
@@ -1099,3 +1099,20 @@ html:has(.adm){scrollbar-gutter:stable}
 .avail-day th:not(.avail-name),.avail-day tbody tr:not(.avail-hotel-row) td{border-left:1px solid #c3cfc0}
 .chip>span{display:inline-flex;align-items:center;gap:7px}
 .chip .ico{width:18px;height:18px;color:var(--primary)}
+
+/* Admin menu open / close */
+.adm-bar{padding:8px 20px 0}
+.adm-burger{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--primary);font:inherit;font-weight:600;font-size:14px;cursor:pointer;
+  transition:background-color 160ms ease-out,transform 160ms ease-out}
+@media (hover:hover) and (pointer:fine){.adm-burger:hover{background:var(--surface)}}
+.adm-burger:active{transform:scale(.94)}
+@media (min-width:960px){
+  .adm-body{transition:grid-template-columns 220ms cubic-bezier(.23,1,.32,1)}
+  .adm-nav{overflow:hidden;transition:opacity 160ms ease-out,visibility 0s}
+  .adm-collapsed .adm-body{grid-template-columns:0 minmax(0,1fr);padding-left:0}
+  .adm-collapsed .adm-nav{opacity:0;visibility:hidden;padding:0;border-right:0;transition:opacity 120ms ease-out,visibility 0s 220ms}
+  .adm-collapsed .adm-main{padding-left:20px}
+}
+@media (max-width:959px){.adm-collapsed .adm-nav{display:none}.adm-bar{padding:8px 16px 0}}
+@media (max-width:479px){.adm-bar{padding:8px 12px 0}}
+@media (prefers-reduced-motion:reduce){.adm-body,.adm-nav,.adm-burger{transition:none!important}}
