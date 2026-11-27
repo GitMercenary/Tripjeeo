@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Dropdown } from '@/components/Dropdown';
+import { Ico } from '@/components/Ico';
 import { PriceRange } from '@/components/PriceRange';
 import { TAG_FILTERS } from '@/lib/stayTags';
 
@@ -74,7 +75,7 @@ export function StayFilters({ keep, places, place, price, avail, dated, title, c
           {TAG_FILTERS.filter((t) => tagsOffered.includes(t.key)).map((t) => (
             <label key={t.key} className="chip">
               <input type="checkbox" name="tag" value={t.key} defaultChecked={tags.includes(t.key)} />
-              <span><span aria-hidden="true">{t.icon}</span> {t.label}</span>
+              <span><Ico name={t.icon} size={18} /> {t.label}</span>
             </label>
           ))}
         </fieldset>

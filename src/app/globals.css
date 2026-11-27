@@ -1097,3 +1097,5 @@ html:has(.adm){scrollbar-gutter:stable}
 @media (prefers-reduced-motion:reduce){.avail-chip{transition:none}}
 .avail-table .avail-detail{text-align:center;white-space:nowrap;min-width:260px}
 .avail-day th:not(.avail-name),.avail-day tbody tr:not(.avail-hotel-row) td{border-left:1px solid #c3cfc0}
+.chip>span{display:inline-flex;align-items:center;gap:7px}
+.chip .ico{width:18px;height:18px;color:var(--primary)}
