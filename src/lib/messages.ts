@@ -10,7 +10,7 @@ export { niceWhen };
 export function waText(m: WhatsAppTemplate): string {
   switch (m.name) {
     case 'booking_confirmed_guest':
-      return `Hi ${m.params.guestName}, your stay at ${m.params.hotel} is confirmed ✅\n\nDates: ${m.params.dates}\nBooking: ${m.params.code}\nPaid: ${m.params.amount}\n\nYour booking and receipt:\n${m.params.link}`;
+      return `Hi ${m.params.guestName}, your stay at ${m.params.hotel} is confirmed ✅\n\nDates: ${m.params.dates}\nBooking: ${m.params.code}\nPaid: ${m.params.amount}\nLocation: ${m.params.location || 'the resort will share it before your stay'}\n\nYour booking and receipt:\n${m.params.link}`;
     case 'booking_new_reception':
       return `New booking at ${m.params.hotel}\n${m.params.rooms}\n${m.params.dates}\nBooking ${m.params.code}`;
     case 'booking_new_owner':
@@ -41,6 +41,8 @@ export type ReceiptData = {
   paidPaise: number;
   link: string;
   receiptLink: string;
+  /** The resort's Google Maps link, when there is one. */
+  mapUrl?: string | null;
 };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -67,6 +69,7 @@ export function emailReceipt(d: ReceiptData): { subject: string; text: string; h
     `Hi ${d.guestName},`, '', `Your stay at ${d.hotel} is confirmed.`, '',
     `Booking: ${d.code}`, `Check in: ${formatDayYear(d.checkIn)}`, `Check out: ${formatDayYear(d.checkOut)}`,
     ...rooms.map((r) => `Room: ${r}`), `Paid: ${formatPaise(d.paidPaise)}`, '',
+    ...(d.mapUrl ? [`Location: ${d.mapUrl}`] : []),
     `Your booking: ${d.link}`, `Receipt: ${d.receiptLink}`,
   ].join('\n');
   const html = `<!doctype html><html><body style="margin:0;background:#f3f5f1;font-family:Arial,Helvetica,sans-serif;color:#1d241c">
@@ -79,7 +82,7 @@ export function emailReceipt(d: ReceiptData): { subject: string; text: string; h
 ${row('Booking', d.code)}${row('Check in', formatDayYear(d.checkIn))}${row('Check out', formatDayYear(d.checkOut))}${rooms.map((r) => row('Room', r)).join('')}${row('Paid', formatPaise(d.paidPaise))}
 </table>
 <p style="margin:22px 0 8px"><a href="${esc(d.link)}" style="background:#1a4d2e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">View your booking</a></p>
-<p style="margin:0"><a href="${esc(d.receiptLink)}" style="color:#1a4d2e">Open receipt</a></p>
+${d.mapUrl ? `<p style="margin:0 0 8px"><a href="${esc(d.mapUrl)}" style="color:#1a4d2e">Get directions (Google Maps)</a></p>` : ''}<p style="margin:0"><a href="${esc(d.receiptLink)}" style="color:#1a4d2e">Open receipt</a></p>
 </div>
 <p style="font-size:12px;color:#667064;text-align:center">Demo email. Real emails will look like this one.</p>
 </div></body></html>`;

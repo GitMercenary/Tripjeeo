@@ -45,7 +45,7 @@ export function templateValues(m: WhatsAppTemplate): string[] {
   const c = cleanValue;
   switch (m.name) {
     case 'booking_confirmed_guest':
-      return [c(m.params.guestName, 'Guest'), c(m.params.hotel), c(m.params.dates), c(m.params.code), c(m.params.amount), c(m.params.link)];
+      return [c(m.params.guestName, 'Guest'), c(m.params.hotel), c(m.params.dates), c(m.params.code), c(m.params.amount), c(m.params.location, 'the resort will share it before your stay'), c(m.params.link)];
     case 'booking_new_reception':
       return [c(m.params.hotel), c(m.params.rooms), c(m.params.dates), c(m.params.code)];
     case 'booking_new_owner':

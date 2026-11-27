@@ -6,11 +6,13 @@ import { formatPaise } from '@/lib/money';
 import { formatDay, formatDayYear } from '@/lib/dates';
 import { env } from '@/lib/env';
 import { stubAllowed } from '@/lib/payments';
+import { mapLinkUrl } from '@/lib/areas';
+import { safeMapsUrl } from '@/lib/validate';
 
 type NotifyData = {
   code: string; token: string; check_in: string; check_out: string; total_paise: number; paid_paise: number;
   car_request: { seats?: number; from?: string } | null;
-  hotel: { name: string; area: string | null };
+  hotel: { name: string; area: string | null; maps_url?: string | null; lat?: number | null; lng?: number | null };
   guest: { name: string; phone: string; email: string | null };
   rooms: { name: string; rooms: number }[];
   desk_phones: string[];
@@ -41,6 +43,13 @@ export function siteUrl(): string | null {
   return null;
 }
 
+/** The resort's map link for guests: the owner's own Google Maps link first, else one built from the resort's pin, else none. */
+export function resortMapUrl(h: { maps_url?: string | null; lat?: number | null; lng?: number | null }): string | null {
+  const own = safeMapsUrl(h.maps_url);
+  if (own) return own;
+  return typeof h.lat === 'number' && typeof h.lng === 'number' ? mapLinkUrl(h.lat, h.lng) : null;
+}
+
 const load = async (orderId: string) => (await rpc<NotifyData | null>('notify_data', { p_order_id: orderId })).data;
 const loadByCode = async (code: string) => (await rpc<ByCode | null>('notify_data_by_code', { p_code: code })).data;
 const loadById = async (id: string) => (await rpc<ByCode | null>('notify_data_by_id', { p_booking_id: id })).data;
@@ -53,15 +62,16 @@ export async function notifyBookingConfirmed(orderId: string) {
   const hotel = b.hotel.name;
   const dates = `${formatDay(b.check_in)} → ${formatDayYear(b.check_out)}`; // the year once, so a stay next year is clear
   const rooms = b.rooms.map((i) => `${i.rooms} × ${i.name}`).join(', ');
+  const mapUrl = resortMapUrl(b.hotel);
   const sends: Promise<unknown>[] = [];
 
   if (site) {
     const link = `${site}/booking/${b.code}?t=${b.token}`;
     const receiptLink = `${site}/booking/${b.code}/receipt?t=${b.token}`;
-    sends.push(sendWhatsApp({ name: 'booking_confirmed_guest', to: b.guest.phone, params: { guestName: b.guest.name, hotel, dates, code: b.code, amount: formatPaise(b.paid_paise || b.total_paise), link } }, b.code));
+    sends.push(sendWhatsApp({ name: 'booking_confirmed_guest', to: b.guest.phone, params: { guestName: b.guest.name, hotel, dates, code: b.code, amount: formatPaise(b.paid_paise || b.total_paise), link, location: mapUrl ?? '' } }, b.code));
     if (b.guest.email) {
       const mail = emailReceipt({ code: b.code, hotel, area: b.hotel.area, guestName: b.guest.name, checkIn: b.check_in, checkOut: b.check_out,
-        rooms: b.rooms, paidPaise: b.paid_paise, link, receiptLink });
+        rooms: b.rooms, paidPaise: b.paid_paise, link, receiptLink, mapUrl });
       sends.push(sendEmail({ to: b.guest.email, template: 'booking_receipt', code: b.code, ...mail }));
     }
   }
