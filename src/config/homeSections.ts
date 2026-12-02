@@ -11,7 +11,7 @@ export const tiers = [
     line: 'Private pool villas and suites by the Kali, with the finest views, food and service.',
     minPrice: 4500,
     maxPrice: null as number | null,
-    chips: ['Private pool', 'River view', 'All meals'],
+    chips: [{ icon: 'pool', label: 'Private pool' }, { icon: 'river', label: 'River view' }, { icon: 'meals', label: 'All meals' }],
     button: 'See luxury stays',
     photos: [
       { src: '/photos/home/lux-1.jpg', alt: 'Villa with a private pool at dusk' },
@@ -25,7 +25,7 @@ export const tiers = [
     line: 'Comfortable resorts and glamping with a pool, good meals and the jungle at your door.',
     minPrice: 3000,
     maxPrice: 4499 as number | null,
-    chips: ['Pool', 'Breakfast included', 'Jungle views'],
+    chips: [{ icon: 'pool', label: 'Pool' }, { icon: 'breakfast', label: 'Breakfast included' }, { icon: 'jungle', label: 'Jungle views' }],
     button: 'See premium stays',
     photos: [
       { src: '/photos/home/pre-1.jpg', alt: 'Resort building beside a blue pool' },
@@ -37,13 +37,13 @@ export const tiers = [
 
 /** Things to do in Dandeli. */
 export const activities = [
-  { name: 'White-water rafting', line: 'Ride the Kali’s rapids with a trained guide. Best from October to May.', photo: '/photos/home/act-rafting.jpg' },
-  { name: 'Kayaking', line: 'Paddle the calm backwaters at your own pace, morning or evening.', photo: '/photos/home/act-kayaking.jpg' },
-  { name: 'Jungle jeep safari', line: 'Drive through the Dandeli forest looking for deer, bison and, if you’re lucky, a black panther.', photo: '/photos/home/act-safari.jpg' },
-  { name: 'Bird watching', line: 'Spot great hornbills, kingfishers and over 200 kinds of birds at dawn.', photo: '/photos/home/act-birding.jpg' },
-  { name: 'Coracle ride', line: 'Float down the river in a round bamboo boat, a Dandeli favourite.', photo: '/photos/home/act-coracle.jpg' },
-  { name: 'Zip-line', line: 'Fly over the treetops and the river on a safe, guided zip-line.', photo: '/photos/home/act-zipline.jpg' },
-  { name: 'Waterfalls & Syntheri Rocks', line: 'Visit Sathodi Falls and the giant Syntheri Rocks on a half-day trip.', photo: '/photos/home/act-waterfall.jpg' },
+  { name: 'White-water rafting', tag: 'Adventure', icon: 'peak', line: 'Ride the Kali’s rapids with a trained guide. Best from October to May.', photo: '/photos/home/act-rafting.jpg' },
+  { name: 'Kayaking', tag: 'River', icon: 'waves', line: 'Paddle the calm backwaters at your own pace, morning or evening.', photo: '/photos/home/act-kayaking.jpg' },
+  { name: 'Jungle jeep safari', tag: 'Wildlife', icon: 'paw', line: 'Drive through the Dandeli forest looking for deer, bison and, if you’re lucky, a black panther.', photo: '/photos/home/act-safari.jpg' },
+  { name: 'Bird watching', tag: 'Wildlife', icon: 'paw', line: 'Spot great hornbills, kingfishers and over 200 kinds of birds at dawn.', photo: '/photos/home/act-birding.jpg' },
+  { name: 'Coracle ride', tag: 'River', icon: 'waves', line: 'Float down the river in a round bamboo boat, a Dandeli favourite.', photo: '/photos/home/act-coracle.jpg' },
+  { name: 'Zip-line', tag: 'Adventure', icon: 'peak', line: 'Fly over the treetops and the river on a safe, guided zip-line.', photo: '/photos/home/act-zipline.jpg' },
+  { name: 'Waterfalls & Syntheri Rocks', tag: 'Nature', icon: 'falls', line: 'Visit Sathodi Falls and the giant Syntheri Rocks on a half-day trip.', photo: '/photos/home/act-waterfall.jpg' },
 ];
 
 /** Why choose us: four reasons, each with an animated icon (see WhyUs.tsx for the icons). */

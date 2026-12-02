@@ -9,9 +9,10 @@ const EVERY_MS = 5000;
  * pointer is over it, while something inside has keyboard focus, for 10 seconds after a visitor presses an arrow or swipes,
  * and while it is off screen. Reduced motion never starts it. The cards are server-rendered children.
  */
-export function StayCarousel({ children, label = 'All stays', className }: { children: React.ReactNode; label?: string; className?: string }) {
+export function StayCarousel({ children, label = 'All stays', className, bars }: { children: React.ReactNode; label?: string; className?: string; bars?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
+  const [prog, setProg] = useState({ pos: 0, pages: 1 }); // progress bars: one per scroll position
   const touched = useRef(0); // when the visitor last pressed an arrow or touched the row
   const [calm, setCalm] = useState(false); // reduced motion: no auto-advance at all
   const [hold, setHold] = useState(false); // hover or focus inside
@@ -28,6 +29,8 @@ export function StayCarousel({ children, label = 'All stays', className }: { chi
     const el = track.current;
     if (!el) return;
     setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+    const st = step();
+    if (st) setProg({ pos: Math.round(el.scrollLeft / st), pages: Math.max(1, Math.round((el.scrollWidth - el.clientWidth) / st) + 1) });
   }, []);
   const move = useCallback((dir: 1 | -1) => {
     const el = track.current;
@@ -67,6 +70,12 @@ export function StayCarousel({ children, label = 'All stays', className }: { chi
   }, [running, move]);
 
   const press = (dir: 1 | -1) => { touched.current = Date.now(); move(dir); };
+  const goTo = useCallback((n: number) => {
+    const el = track.current;
+    if (!el) return;
+    touched.current = Date.now();
+    el.scrollTo({ left: n * step(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, []);
 
   return (
     <div
@@ -87,6 +96,13 @@ export function StayCarousel({ children, label = 'All stays', className }: { chi
       <button type="button" className="sc-arrow sc-next" onClick={() => press(1)} disabled={edge.end} aria-label="Next stay">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
+      {bars && prog.pages > 1 && (
+        <div className="sc-bars">
+          {Array.from({ length: prog.pages }, (_, n) => (
+            <button key={n} type="button" className={n === prog.pos ? 'on' : undefined} onClick={() => goTo(n)} aria-label={`Show position ${n + 1} of ${prog.pages}`} aria-current={n === prog.pos ? 'true' : undefined} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
