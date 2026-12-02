@@ -10,6 +10,9 @@ import { SmoothAnchors } from '@/components/SmoothAnchors';
 import { StayPeek } from '@/components/StayPeek';
 import { HeroScroll } from '@/components/HeroScroll';
 import { StayCard } from '@/components/StayCard';
+import { StayCarousel } from '@/components/StayCarousel';
+import { HomeSections } from '@/components/HomeSections';
+import { tiers } from '@/config/homeSections';
 import { serverWishlist } from '@/lib/wishlistServer';
 import { formatRange, parseSearch, searchQuery } from '@/lib/dates';
 import { SearchForm } from '@/components/SearchForm';
@@ -93,6 +96,13 @@ export default async function Home({ searchParams }: Props) {
     return { name: a, count: list.length, photo: list.find((h) => h.photo?.url)?.photo?.url ?? null, on, href: linkWith((p) => { p.delete('place'); if (!on) p.set('place', a); }) };
   });
   const filtered = !!(place || priceOn || avail || tags.length);
+  // The sliding row is only the plain first view; any search, filter, chosen area or price sort shows every result.
+  // Luxury & Premium cards: how many live stays fall in each price range and the lowest price (rupees a night).
+  const tierStats = Object.fromEntries(tiers.map((t) => {
+    const ps = prices.filter((p) => p >= t.minPrice && (t.maxPrice === null || p <= t.maxPrice));
+    return [t.key, { count: ps.length, from: ps.length ? Math.min(...ps) : null }];
+  }));
+  const slide = !r?.dated && !filtered && !area && sort === 'rec' && hotels.length > 1;
   const keep: Record<string, string> = {};
   if (s.in) keep.in = s.in;
   if (s.out) keep.out = s.out;
@@ -222,15 +232,27 @@ export default async function Home({ searchParams }: Props) {
               </p>
             )}
             {filtered && hotels.length === 0 && <p className="mute">No stays match these filters. Try another price or place.</p>}
-            {/* First page: card grid. After a search: one resort per row (wide screens; phones keep the cards). */}
-            <FadeUpGrid className={r.dated ? 'grid results' : 'grid'}>
-              {hotels.map((h) => (
-                <StayCard key={h.slug} h={h} dated={!!r.dated} nights={r.nights} carry={carry} saved={wish.includes(h.slug)} />
-              ))}
-            </FadeUpGrid>
+            {/* First page, no dates, no filters, no chosen area: a sliding row of 4 with arrows (StayCarousel). After any search or
+                filter: every match as cards, one resort per row on wide screens (phones keep the cards). */}
+            {slide ? (
+              <StayCarousel>
+                {hotels.map((h) => (
+                  <StayCard key={h.slug} h={h} dated={false} nights={r.nights} carry={carry} saved={wish.includes(h.slug)} />
+                ))}
+              </StayCarousel>
+            ) : (
+              <FadeUpGrid className={r.dated ? 'grid results' : 'grid'}>
+                {hotels.map((h) => (
+                  <StayCard key={h.slug} h={h} dated={!!r.dated} nights={r.nights} carry={carry} saved={wish.includes(h.slug)} />
+                ))}
+              </FadeUpGrid>
+            )}
           </>
         ) : null}
       </section>
+
+      {/* Luxury & Premium, Activities, Why choose us, Reviews: first home page only, not on search results. */}
+      {!s.dated && <HomeSections stats={tierStats} />}
     </>
   );
 }

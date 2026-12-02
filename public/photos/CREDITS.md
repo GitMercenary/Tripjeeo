@@ -9,3 +9,4 @@ Stock photos (placeholders until real Dandeli photos arrive). Unsplash License: 
 
 - payments/: UPI (UPI-Logo-vector.svg), Visa (Visa_Inc._logo.svg), Mastercard (Mastercard-logo.svg), RuPay (Rupay-Logo.png, resized), Razorpay (Razorpay_logo.svg), from Wikimedia Commons (https://commons.wikimedia.org/wiki/File:<name>). Trademarks of their owners, shown only to say which payments are accepted.
 
+- home/: Unsplash License. Luxury lux-1 oVnKC7wiQjA, lux-2 UjUmHt1MIhM, lux-3 kL-s6u1JlQs; Premium pre-1 Tw1dYTSPSpI, pre-2 hKREK9tFA0M, pre-3 7DVAt5NtFz8; activities: rafting YFQi8lfFOrI, kayaking szI4J0VnXlk, safari KVY-cfQzSHU, birding YM4MW-m0C2k, coracle Ecd9QETDQwA, zipline UoNm23MGfAw, waterfall GmmLwmA4lT8 (https://unsplash.com/photos/<id>). Stand-ins until real Dandeli photos arrive.

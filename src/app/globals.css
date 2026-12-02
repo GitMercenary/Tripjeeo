@@ -1116,3 +1116,124 @@ html:has(.adm){scrollbar-gutter:stable}
 @media (max-width:959px){.adm-collapsed .adm-nav{display:none}.adm-bar{padding:8px 16px 0}}
 @media (max-width:479px){.adm-bar{padding:8px 12px 0}}
 @media (prefers-reduced-motion:reduce){.adm-body,.adm-nav,.adm-burger{transition:none!important}}
+
+/* "All stays" sliding row (StayCarousel): 4 cards at a time, fewer on narrower screens; arrows at the sides; native scroll-snap
+   so swiping works on touch. The track has side padding for the arrows' room and block padding so card shadows are not clipped. */
+.sc{--n:1;--gap:12px;position:relative;margin-top:8px}
+@media (min-width:560px){.sc{--n:2}}
+@media (min-width:820px){.sc{--n:3}}
+@media (min-width:1080px){.sc{--n:4}}
+.sc-track{display:flex;gap:var(--gap);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:2px;scrollbar-width:none;padding:6px 2px 10px}
+.sc-track::-webkit-scrollbar{display:none}
+.sc-track>*{flex:0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));min-width:0;scroll-snap-align:start}
+.sc-track .card{margin:0;height:100%}
+.sc-arrow{position:absolute;top:calc(50% - 22px);z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--primary);cursor:pointer;box-shadow:0 6px 18px rgb(20 50 30 / .18);
+  transition:opacity 160ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1),background-color 160ms ease-out}
+.sc-prev{left:6px}.sc-next{right:6px}
+@media (min-width:1280px){.sc-prev{left:-56px}.sc-next{right:-56px}}
+.sc-arrow:active:not(:disabled){transform:scale(.94)}
+.sc-arrow:disabled{opacity:0;pointer-events:none}
+.sc-arrow:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.sc-arrow:hover:not(:disabled){background:var(--primary);color:#fff}}
+@media (prefers-reduced-motion:reduce){.sc-arrow{transition:none}}
+
+/* Home sections below "All stays" (HomeSections.tsx): Luxury & Premium, Activities, Why choose us, Reviews. */
+.home-sec{margin-top:56px}
+.home-h{margin:0;font-size:1.5rem;line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
+.home-sub{margin:6px 0 18px;color:var(--mute)}
+.home-sec>.why{margin-top:22px}
+
+/* Luxury & Premium: two soft cream cards. A big rounded photo slider with a pill label and dots (TierSlider), then a centred
+   title, line, highlight chips, a note box and the gold (luxury) or silver (premium) button. Stacked under 820px. */
+#tiers-h,.tier h3{font-family:var(--font-luxe),Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.01em}
+#tiers-h{font-size:2.1rem;line-height:1.1;text-align:center}
+#tiers-h+.home-sub{text-align:center}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+.tier{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 14px 18px;border-radius:26px;border:1px solid var(--tb);
+  background:linear-gradient(180deg,var(--t1),var(--t2));box-shadow:0 18px 40px -26px rgb(60 40 10 / .35);
+  transition:transform 220ms cubic-bezier(.23,1,.32,1),box-shadow 220ms ease-out}
+.tier-luxury{--t1:#fffaf0;--t2:#f7edd8;--tb:#ecdcb4;--chip:#fbefcf;--chip-b:#ead49a;--chip-t:#6b4e0b;--note-b:#ecdcb4}
+.tier-premium{--t1:#fcfcfb;--t2:#eff0f2;--tb:#d9dce1;--chip:#eceef1;--chip-b:#cdd1d8;--chip-t:#3d444d;--note-b:#d9dce1}
+.tier h3{margin:14px 0 0;font-size:1.8rem;line-height:1.15;color:var(--ink)}
+.tier-line{margin:6px 0 0;max-width:44ch;color:var(--mute)}
+.tier-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.tier-chips li{padding:4px 12px;border-radius:999px;border:1px solid var(--chip-b);background:var(--chip);color:var(--chip-t);font-size:14px;font-weight:700}
+.tier-btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.tier-foot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:auto;padding:18px 8px 0}
+.tier-price{margin:0;font-size:14px;color:var(--mute)}
+.tier-price strong{color:var(--ink);font-size:1.05rem}
+.tier-btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 36px;font-size:16px;border-radius:999px;font-weight:800;text-decoration:none;
+  border:1px solid transparent;box-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 8px 18px -8px rgb(0 0 0 / .4);
+  transition:transform 160ms cubic-bezier(.23,1,.32,1),box-shadow 160ms ease-out,filter 160ms ease-out}
+.tier-btn:active{transform:scale(.97)}
+/* Gold (luxury) and silver (premium). Text is dark on both (over 7:1). */
+.tier-luxury .tier-btn{background:linear-gradient(135deg,#f6e3a1 0%,#d4a93c 48%,#f0d27a 100%);border-color:#b8902c;color:#3a2a05}
+.tier-premium .tier-btn{background:linear-gradient(135deg,#f7f8fa 0%,#c4c9d0 48%,#eceef1 100%);border-color:#a5abb3;color:#262b31}
+@media (hover:hover) and (pointer:fine){
+  .tier:hover{transform:translateY(-3px);box-shadow:0 26px 48px -26px rgb(60 40 10 / .45)}
+  .tier-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+}
+@media (max-width:819px){.tiers{grid-template-columns:1fr}}
+@media (max-width:479px){.tier-foot{flex-direction:column;align-items:stretch;text-align:center}.tier-price{text-align:center}.tier-btn{width:100%}}
+
+/* The photo slider inside a tier card. */
+.ts{position:relative;width:100%;border-radius:22px;overflow:hidden;background:#d9dce1;box-shadow:0 10px 24px -14px rgb(0 0 0 / .45)}
+.ts-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:2/1}
+@media (max-width:819px){.ts-track{aspect-ratio:4/3}}
+.ts-track::-webkit-scrollbar{display:none}
+.ts-track img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block}
+.ts-arrow{position:absolute;top:calc(50% - 20px);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgb(255 255 255 / .9);color:#1a2a20;cursor:pointer;
+  box-shadow:0 4px 12px rgb(0 0 0 / .25);transition:opacity 160ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1)}
+.ts-prev{left:10px}.ts-next{right:10px}
+.ts-arrow:active:not(:disabled){transform:scale(.94)}
+.ts-arrow:disabled{opacity:0;pointer-events:none}
+.ts-arrow:focus-visible,.ts-dots button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ts-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:4px}
+/* 24px tap area around an 8px dot */
+.ts-dots button{position:relative;width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer}
+.ts-dots button::before{content:"";position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;background:rgb(255 255 255 / .75);box-shadow:0 0 0 1px rgb(0 0 0 / .15);transition:transform 160ms ease-out,background-color 160ms ease-out}
+.ts-dots button.on::before{background:#f2b544;transform:scale(1.25)}
+@media (prefers-reduced-motion:reduce){.ts-arrow,.ts-dots button::before{transition:none}}
+
+/* Activities: no boxes. Tall photo tiles in the sliding row, the name and a line printed on the photo over a soft dark fade. */
+.act{position:relative;display:block;height:auto;margin:0;padding:0;border:0;background:none;border-radius:20px;overflow:hidden;aspect-ratio:3/4;isolation:isolate}
+.act img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 600ms cubic-bezier(.23,1,.32,1)}
+.act::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 38%,rgb(6 20 12 / .55) 68%,rgb(6 20 12 / .88) 100%)}
+.act-text{position:absolute;left:0;right:0;bottom:0;padding:18px 18px 20px;color:#fff}
+.act h3{margin:0 0 4px;font-size:1.2rem;line-height:1.2;color:#fff}
+.act p{margin:0;font-size:14px;line-height:1.45;color:rgb(255 255 255 / .92)}
+@media (hover:hover) and (pointer:fine){.act:hover img{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.act img{transition:none}}
+
+/* Why choose us: no boxes. Four columns split by thin lines, a big icon on top (drawn in when the row comes into view), text under. */
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;padding:0;list-style:none}
+.why-item{padding:6px 24px;text-align:center;border-left:1px solid var(--line)}
+.why-item:first-child{border-left:0}
+.why-icon{display:inline-grid;place-items:center;width:84px;height:84px;margin-bottom:14px;color:var(--primary);transition:transform 220ms cubic-bezier(.23,1,.32,1)}
+.why-icon svg{width:56px;height:56px;stroke-width:1.5}
+.why-icon svg *{stroke-dasharray:1;stroke-dashoffset:1}
+.why-in .why-icon svg *{animation:why-draw 900ms cubic-bezier(.65,0,.35,1) calc(var(--i) * 180ms + 100ms) forwards}
+.why-in .why-icon{animation:why-pop 500ms cubic-bezier(.23,1,.32,1) calc(var(--i) * 180ms) both}
+@keyframes why-draw{to{stroke-dashoffset:0}}
+@keyframes why-pop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
+.why-item h3{margin:0 0 6px;font-size:1.1rem;color:var(--ink)}
+.why-item p{margin:0 auto;max-width:26ch;font-size:15px;color:var(--mute)}
+@media (hover:hover) and (pointer:fine){.why-item:hover .why-icon{transform:translateY(-4px) rotate(-4deg)}}
+@media (max-width:819px){
+  .why{grid-template-columns:1fr 1fr;row-gap:28px}
+  .why-item:nth-child(odd){border-left:0}
+}
+@media (prefers-reduced-motion:reduce){.why-icon svg *{stroke-dashoffset:0}.why-in .why-icon svg *,.why-in .why-icon{animation:none}.why-icon{transition:none}}
+
+/* Reviews: cards in the sliding row. */
+.rev{display:flex;flex-direction:column;gap:12px;margin:0;padding:20px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+.rev-stars{display:flex;gap:2px}
+.rev-stars svg{fill:var(--line)}
+.rev-stars svg.on{fill:#e0a526}
+.rev blockquote{margin:0;flex:1;color:var(--ink);line-height:1.55}
+.rev figcaption{display:flex;align-items:center;gap:10px;font-size:14px}
+.rev figcaption>span:last-child{display:flex;flex-direction:column}
+.rev-meta{color:var(--mute);font-size:13px}
+.rev-av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface);color:var(--primary);font-weight:800}
+/* Rows of text cards (reviews): on phones the arrows sit under the row, so they never cover the words. */
+@media (max-width:559px){.sc-text{padding-bottom:56px}.sc-text .sc-arrow{top:auto;bottom:0}.sc-text .sc-prev{left:calc(50% - 52px)}.sc-text .sc-next{right:calc(50% - 52px)}.sc-text .sc-arrow:disabled{opacity:.35}}
